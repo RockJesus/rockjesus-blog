@@ -63,8 +63,9 @@ jobs:
           }
 
       - name: 同步部署仓（线上立即生效）
+        # 跨仓写要用 PAT（GITHUB_TOKEN 只能写本仓，会 403 Resource not accessible by integration）
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
         run: |
           EP=repos/RockJesus/RockJesus.github.io/contents/data/visitors.json
           REMOTE=$(gh api "$EP?ref=master" --jq .content | tr -d '\n' | base64 -d)
