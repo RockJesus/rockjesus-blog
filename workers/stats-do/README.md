@@ -33,6 +33,30 @@ wrangler secret put ADMIN_KEY   # 仅种子导入/备份需要，随机长串
 免费计划额度：Worker 请求 10 万/天、SQL 写入 10 万行/天，**按天重置**，
 不会像按月的额度那样到月中就被整站暂停。
 
+## 境内可达：Netlify 中转站
+
+`*.workers.dev` 在境内被 DNS 污染（同一域名在系统 DNS / DoH / 递归解析里给出
+三个不同假 IP，TCP 一律超时），所以线上不能直接用它。曾试过的替代方案与结论：
+
+- `stats.rockjesus.cn` 作为**独立子域 zone** 挂 Cloudflare：官方 Subdomain setup
+  仅 **Enterprise** 可用，免费账号面板与 API 都拒收子域（错误 1116）；
+- 整域迁 NS 到 Cloudflare：会把 `ha.` / `fn.` / `dyc.` 的 DDNS 记录一起搬走，不可行。
+
+最终用 Netlify 站点做反代中转（国内实测 200/0.6s），站点只有一个 `_redirects`：
+
+```
+/api/*  https://rj-stats.<subdomain>.workers.dev/api/:splat  200
+```
+
+要点：
+
+- `200` 是**反向代理**（非跳转），POST、`X-Admin-Key`、以及 Worker 返回的
+  `Access-Control-Allow-Origin` 都会原样透传，浏览器直接认为在跟自己的域名对话；
+- 新站点默认带 **SSO 登录保护**，不关掉外部访客会拿到 401：
+  `PATCH https://api.netlify.com/api/v1/sites/<site_id>`，body `{"sso_login":false}`；
+- 前端 `STATS_API` 填中转站地址 `https://rockjesus-stats.netlify.app/api/stats`；
+- 换中转站/换 Worker 域名时只改 `_redirects` 一行，Worker 与前端都不用动。
+
 ## 导入历史种子（可选，但推荐）
 
 新库是空的。用仓库自带的 `Dump Stats Snapshot` workflow（`workflow_dispatch`）
