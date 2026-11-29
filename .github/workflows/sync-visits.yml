@@ -46,7 +46,7 @@ jobs:
           merged = {k: v for k, v in merged.items() if v > 0}
           # 保持原有约定：按计数从大到小
           out = {k: merged[k] for k in sorted(merged, key=lambda x: -merged[x])}
-          open('source/data/visitors.json', 'w').write(json.dumps(out))
+          open('source/data/visitors.json', 'w').write(json.dumps(out, separators=(',', ':')) + '\n')
           print('merged:', json.dumps(out))
           PY
 
@@ -66,13 +66,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          REPO=RockJesus/RockJesus.github.io
-          PATH_IN_REPO=contents/data/visitors.json
-          LOCAL=$(cat source/data/visitors.json)
-          REMOTE=$(gh api "$REPO/$PATH_IN_REPO?ref=master" --jq .content | tr -d '\n' | base64 -d)
-          if [ "$LOCAL" = "$REMOTE" ]; then echo "deploy repo already in sync"; exit 0; fi
-          SHA=$(gh api "$REPO/$PATH_IN_REPO?ref=master" --jq .sha)
-          gh api -X PUT "$REPO/$PATH_IN_REPO" \
+          EP=repos/RockJesus/RockJesus.github.io/contents/data/visitors.json
+          REMOTE=$(gh api "$EP?ref=master" --jq .content | tr -d '\n' | base64 -d)
+          if python3 -c "import json,sys; a=json.load(open('source/data/visitors.json')); b=json.loads(sys.argv[1]); sys.exit(0 if a==b else 1)" "$REMOTE"; then
+            echo "deploy repo already in sync"; exit 0
+          fi
+          SHA=$(gh api "$EP?ref=master" --jq .sha)
+          gh api -X PUT "$EP" \
             -f message="chore: 同步云端访客统计" \
             -f content="$(base64 -w0 source/data/visitors.json)" \
             -f sha="$SHA" \
