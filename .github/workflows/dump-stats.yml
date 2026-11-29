@@ -1,10 +1,10 @@
 name: Dump Stats Snapshot
 
-# 一次性/按需：把 Upstash 里现有的计数（visits_<CC> 与 pv_<path>）全量导出成
-# artifact，用于迁移到新的统计后端（Cloudflare Durable Object）时导入种子，
-# 避免访客分布与文章阅读量归零。
+# 按需备份：把统计后端（Cloudflare Worker + Durable Object）里的全部计数
+# （visits_<CC> 与 pv_<path>）导出成 artifact，用于迁移/回灌种子。
 #
-# 只有 workflow_dispatch，不自动跑；token 仍是仓库里的 UPSTASH_REST_TOKEN。
+# 只有 workflow_dispatch，不自动跑。备份口需要 STATS_ADMIN_KEY（仓库 secret），
+# 走 Netlify 中转站是因为 Worker 的 *.workers.dev 域名在境内被 DNS 污染。
 
 on:
   workflow_dispatch: {}
@@ -18,51 +18,22 @@ jobs:
     steps:
       - name: Export counters
         env:
-          UPSTASH_TOKEN: ${{ secrets.UPSTASH_REST_TOKEN }}
+          STATS_ADMIN_KEY: ${{ secrets.STATS_ADMIN_KEY }}
         run: |
-          node - <<'NODE'
-          const fs = require('fs');
-          const https = require('https');
-          const U = 'https://tight-wren-137459.upstash.io';
-          const T = process.env.UPSTASH_TOKEN;
-          function get(path) {
-            return new Promise((res, rej) => {
-              const r = https.request(U + path, { method: 'GET', headers: { 'Authorization': 'Bearer ' + T } }, r => {
-                let d = ''; r.on('data', c => d += c); r.on('end', () => {
-                  try { res(JSON.parse(d)); } catch (e) { rej(new Error('bad json: ' + d.slice(0, 80))); }
-                });
-              });
-              r.on('error', rej); r.end();
-            });
-          }
-          (async () => {
-            const visits = {};
-            const kr = await get('/keys/visits_*');
-            for (const k of (kr.result || []).filter(k => /^visits_[A-Za-z]{2}$/.test(k))) {
-              const v = await get('/get/' + encodeURIComponent(k));
-              const n = parseInt(v.result, 10);
-              if (n > 0) visits[k.slice(7)] = n;
-            }
-
-            const pvKeys = (await get('/keys/pv_*')).result || [];
-            const pv = {};
-            for (let i = 0; i < pvKeys.length; i += 40) {
-              const batch = pvKeys.slice(i, i + 40);
-              const m = await get('/mget/' + batch.map(encodeURIComponent).join('/'));
-              (m.result || []).forEach((v, j) => {
-                const n = parseInt(v, 10);
-                const path = batch[j].slice(3);
-                if (n > 0) pv[path] = n;
-              });
-            }
-
-            const out = { visits, pv, dumped_at: new Date().toISOString() };
-            fs.writeFileSync('stats-snapshot.json', JSON.stringify(out, null, 0));
-            console.log('visits:', JSON.stringify(visits));
-            console.log('pv count:', Object.keys(pv).length);
-            console.log('pv sample:', JSON.stringify(Object.entries(pv).slice(0, 8)));
-          })().catch(e => { console.error(e); process.exit(1); });
-          NODE
+          if [ -z "${STATS_ADMIN_KEY}" ]; then echo "缺少 STATS_ADMIN_KEY 仓库 secret"; exit 1; fi
+          curl -sS --fail -m 30 \
+            -H "X-Admin-Key: ${STATS_ADMIN_KEY}" \
+            "https://rockjesus-stats.netlify.app/api/stats?dump=1" \
+            -o stats-snapshot.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open('stats-snapshot.json'))
+          visits, pv = d.get('visits') or {}, d.get('pv') or {}
+          print('visits:', json.dumps(visits))
+          print('pv count:', len(pv))
+          print('pv sample:', json.dumps(list(pv.items())[:8]))
+          assert visits, 'dump 为空'
+          PY
 
       - uses: actions/upload-artifact@v4
         with:
