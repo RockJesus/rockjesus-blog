@@ -1,0 +1,71 @@
+name: Dump Stats Snapshot
+
+# 一次性/按需：把 Upstash 里现有的计数（visits_<CC> 与 pv_<path>）全量导出成
+# artifact，用于迁移到新的统计后端（Cloudflare Durable Object）时导入种子，
+# 避免访客分布与文章阅读量归零。
+#
+# 只有 workflow_dispatch，不自动跑；token 仍是仓库里的 UPSTASH_REST_TOKEN。
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Export counters
+        env:
+          UPSTASH_TOKEN: ${{ secrets.UPSTASH_REST_TOKEN }}
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const https = require('https');
+          const U = 'https://tight-wren-137459.upstash.io';
+          const T = process.env.UPSTASH_TOKEN;
+          function get(path) {
+            return new Promise((res, rej) => {
+              const r = https.request(U + path, { method: 'GET', headers: { 'Authorization': 'Bearer ' + T } }, r => {
+                let d = ''; r.on('data', c => d += c); r.on('end', () => {
+                  try { res(JSON.parse(d)); } catch (e) { rej(new Error('bad json: ' + d.slice(0, 80))); }
+                });
+              });
+              r.on('error', rej); r.end();
+            });
+          }
+          (async () => {
+            const visits = {};
+            const kr = await get('/keys/visits_*');
+            for (const k of (kr.result || []).filter(k => /^visits_[A-Za-z]{2}$/.test(k))) {
+              const v = await get('/get/' + encodeURIComponent(k));
+              const n = parseInt(v.result, 10);
+              if (n > 0) visits[k.slice(7)] = n;
+            }
+
+            const pvKeys = (await get('/keys/pv_*')).result || [];
+            const pv = {};
+            for (let i = 0; i < pvKeys.length; i += 40) {
+              const batch = pvKeys.slice(i, i + 40);
+              const m = await get('/mget/' + batch.map(encodeURIComponent).join('/'));
+              (m.result || []).forEach((v, j) => {
+                const n = parseInt(v, 10);
+                const path = batch[j].slice(3);
+                if (n > 0) pv[path] = n;
+              });
+            }
+
+            const out = { visits, pv, dumped_at: new Date().toISOString() };
+            fs.writeFileSync('stats-snapshot.json', JSON.stringify(out, null, 0));
+            console.log('visits:', JSON.stringify(visits));
+            console.log('pv count:', Object.keys(pv).length);
+            console.log('pv sample:', JSON.stringify(Object.entries(pv).slice(0, 8)));
+          })().catch(e => { console.error(e); process.exit(1); });
+          NODE
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stats-snapshot
+          path: stats-snapshot.json
+          retention-days: 7

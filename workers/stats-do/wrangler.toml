@@ -1,0 +1,17 @@
+name = "rj-stats"
+main = "src/index.js"
+compatibility_date = "2025-11-01"
+
+# 计数存在 Durable Object（SQLite 后端）里，免费计划可直接用。
+# 单实例（idFromName 固定为 global）保证自增原子，不需要外部数据库。
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "StatsCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["StatsCounter"]
+
+# 密钥只走 secret，不进仓库：
+#   wrangler secret put ADMIN_KEY     # 种子导入 / 全量导出
+# 前端仍然请求 /api/stats，契约不变。
