@@ -12,168 +12,42 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: 拉取 Upstash 云端访客并合并进 visitors.json
+
+      # 数据源已从 Upstash 换成 Cloudflare Worker + Durable Object（workers/stats-do）。
+      # 这里只做一件事：把线上全量计数拉下来，与本地基线取 max 后写进
+      # source/data/visitors.json，作为前端拿不到接口时的静态兜底快照。
+      # 旧的 Upstash 体检/回写逻辑随数据源一起下线：新库单租户，无第三方可写 token。
+      - name: 拉取线上计数并合并进 visitors.json
         env:
-          UPSTASH_TOKEN: ${{ secrets.UPSTASH_REST_TOKEN }}
+          STATS_ADMIN_KEY: ${{ secrets.STATS_ADMIN_KEY }}
         run: |
-          node - <<'NODE'
-          const fs = require('fs');
-          const https = require('https');
-          const U = 'https://tight-wren-137459.upstash.io';
-          const T = process.env.UPSTASH_TOKEN;
-          function get(url, headers) {
-            return new Promise((res, rej) => {
-              https.get(url, { headers: headers || {} }, r => {
-                let d = ''; r.on('data', c => d += c); r.on('end', () => res({ ok: r.statusCode >= 200 && r.statusCode < 300, t: d }));
-              }).on('error', rej);
-            });
-          }
-          (async () => {
-            // 主数据源：visits_<CC> 原子计数（含建站至今迁移基数）
-            let cloud = {};
-            try {
-              const r = await get(U + '/keys/visits_*', { 'Authorization': 'Bearer ' + T });
-              if (r.ok && r.t.trim()) {
-                const j = JSON.parse(r.t);
-                const ks = (j.result || []).filter(k => /^visits_[A-Za-z]{2}$/.test(k));
-                if (ks.length) {
-                  const m = await get(U + '/mget/' + ks.map(encodeURIComponent).join('/'), { 'Authorization': 'Bearer ' + T });
-                  const mj = JSON.parse(m.t);
-                  (mj.result || []).forEach((v, i) => {
-                    const n = parseInt(v, 10);
-                    if (n > 0) cloud[ks[i].slice(7)] = n;
-                  });
-                }
-              }
-            } catch (e) {}
-            // 兜底：旧格式 visits JSON（老版本客户端仍可能写入）
-            try {
-              const r2 = await get(U + '/get/visits', { 'Authorization': 'Bearer ' + T });
-              if (r2.ok && r2.t.trim()) {
-                const j2 = JSON.parse(r2.t);
-                if (j2 && j2.result) {
-                  const legacy = JSON.parse(j2.result);
-                  for (const k in legacy) if (/^[A-Za-z]{2}$/.test(k) && legacy[k] > (cloud[k] || 0)) cloud[k] = legacy[k];
-                }
-              }
-            } catch (e) {}
-            if (!cloud || typeof cloud !== 'object') cloud = {};
-            let local = {};
-            try { local = JSON.parse(fs.readFileSync('source/data/visitors.json', 'utf8')); } catch (e) {}
-            const m = {};
-            for (const k in cloud) if (/^[A-Za-z]{2}$/.test(k)) m[k] = cloud[k];
-            for (const k in local) if (/^[A-Za-z]{2}$/.test(k)) m[k] = Math.max(m[k] || 0, local[k]);
-            const sorted = Object.keys(m).sort((a, b) => m[b] - m[a]);
-            const out = {}; sorted.forEach(k => out[k] = m[k]);
-            fs.writeFileSync('source/data/visitors.json', JSON.stringify(out));
-            console.log('merged:', JSON.stringify(out));
-          })().catch(e => { console.error(e); process.exit(1); });
-          NODE
-      # —— 统计库健康探针（2026-11-04 加入）——
-      # 背景：当天做脱敏检测时实测 Upstash token 权限为整库读写（FLUSHALL 可执行），
-      # 且曾经发生过一次误清库。清库这类事故没有任何报错，唯一的信号就是
-      # 「数据突然没了」。本步骤每天两次随同步运行：
-      #   · dbsize 异常小（<5）→ 判定疑似清库，用 visitors.json 基准回写自愈
-      #   · 单国计数环比上一次同步暴跌 >50% → 同样回写并告警
-      # 回写用 SET 绝对值（本地基准 = 历史迁移基数 ∪ 云端增量的 max，回写安全：
-      # 云端此后继续 INCR，最多损失清库后到本次运行之间的增量，量级 ≤ 半天访问量）
-      - name: Health probe & auto-restore
-        env:
-          UPSTASH_TOKEN: ${{ secrets.UPSTASH_REST_TOKEN }}
-        run: |
-          node - <<'NODE'
-          const fs = require('fs');
-          const https = require('https');
-          const U = 'https://tight-wren-137459.upstash.io';
-          const T = process.env.UPSTASH_TOKEN;
-          const STATE = 'source/data/.visits-probe-state.json';
-          function get(path, method) {
-            return new Promise((res, rej) => {
-              const r = https.request(U + path, { method: method || 'GET',
-                headers: { 'Authorization': 'Bearer ' + T } }, r => {
-                let d = ''; r.on('data', c => d += c); r.on('end', () => {
-                  try { res(JSON.parse(d)); } catch (e) { rej(new Error('bad json: ' + d.slice(0, 80))); }
-                });
-              });
-              r.on('error', rej); r.end();
-            });
-          }
-          (async () => {
-            const size = parseInt((await get('/dbsize')).result, 10);
-            console.log('dbsize:', size);
-            let baseline = {};
-            try { baseline = JSON.parse(fs.readFileSync('source/data/visitors.json', 'utf8')); } catch (e) {}
-            let prev = {};
-            try { prev = JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch (e) {}
-
-            // 读云端 visits_<CC>
-            const cloud = {};
-            const kr = await get('/keys/visits_*');
-            const ks = (kr.result || []).filter(k => /^visits_[A-Za-z]{2}$/.test(k));
-            for (const k of ks) {
-              const v = await get('/get/' + encodeURIComponent(k));
-              const n = parseInt(v.result, 10);
-              if (n > 0) cloud[k.slice(7)] = n;
-            }
-            console.log('cloud:', JSON.stringify(cloud));
-
-            let reason = null;
-            if (size < 5) reason = 'dbsize=' + size + '，疑似清库';
-            else {
-              for (const cc in baseline) {
-                const b = baseline[cc] || 0, c = cloud[cc] || 0;
-                // 只对有规模的计数判暴跌（<10 的计数波动没有意义）
-                if (b >= 10 && c < b * 0.5) {
-                  reason = 'visits_' + cc + ' 从 ' + b + ' 跌到 ' + c + '（>50%）';
-                  break;
-                }
-              }
-            }
-
-            if (reason) {
-              console.log('⚠ 异常：' + reason + ' → 从 visitors.json 基准回写');
-              for (const cc in baseline) {
-                await get('/set/visits_' + cc + '/' + baseline[cc], 'POST');
-              }
-              // 聚合键用 POST body 写（URL path 会被 / 截断，11-04 实测）
-              await get('/set/visits', 'POST')
-                .catch(() => {});
-              const body = JSON.stringify(baseline);
-              await new Promise((res, rej) => {
-                const r = https.request(U + '/set/visits', { method: 'POST',
-                  headers: { 'Authorization': 'Bearer ' + T,
-                             'Content-Type': 'text/plain',
-                             'Content-Length': Buffer.byteLength(body) } },
-                  r => { r.resume(); r.on('end', res); });
-                r.on('error', rej); r.end(body);
-              });
-              // 校验
-              const chk = await get('/get/visits_CN');
-              console.log('回写后 visits_CN =', chk.result, '（基准', baseline.CN, '）');
-              // 写告警标记文件，后续步骤据此开 issue
-              fs.writeFileSync('probe-alert.txt', reason);
-            } else {
-              console.log('✓ 统计库健康');
-            }
-
-            // 记录本次状态，供下次环比
-            const snap = {};
-            for (const k in cloud) snap[k] = cloud[k];
-            for (const k in baseline) if (!snap[k] || baseline[k] > snap[k]) snap[k] = baseline[k];
-            fs.writeFileSync(STATE, JSON.stringify(snap));
-          })().catch(e => { console.error('probe error:', e.message); process.exit(1); });
-          NODE
-      - name: 清库告警（开 issue）
-        if: hashFiles('probe-alert.txt') != ''
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          REASON=$(cat probe-alert.txt)
-          curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues" \
-            -d "$(python3 -c "import json,sys;print(json.dumps({'title':'⚠ 统计库疑似被清空','body':'sync-visits 健康探针在 '+__import__('datetime').datetime.utcnow().isoformat()+' UTC 检测到异常：\\n\\n'+sys.argv[1]+'\\n\\n已用 source/data/visitors.json 基准自动回写。请检查 Upstash token 是否泄露、是否有他人操作。','labels':['security','stats']}))" "$REASON")" \
-            | python3 -c "import sys,json;d=json.load(sys.stdin);print('issue:',d.get('number',d.get('message')))"
+          if [ -z "${STATS_ADMIN_KEY}" ]; then echo "缺少 STATS_ADMIN_KEY 仓库 secret"; exit 1; fi
+          curl -sS --fail -m 30 \
+            -H "X-Admin-Key: ${STATS_ADMIN_KEY}" \
+            "https://rockjesus-stats.netlify.app/api/stats?dump=1" \
+            -o /tmp/dump.json
+          python3 - <<'PY'
+          import json
+          dump = json.load(open('/tmp/dump.json'))
+          visits = dump.get('visits') if isinstance(dump, dict) else None
+          if not isinstance(visits, dict) or not visits:
+              raise SystemExit('dump 为空或格式不对: ' + json.dumps(dump)[:200])
+          try:
+              local = json.load(open('source/data/visitors.json'))
+          except Exception:
+              local = {}
+          merged = {}
+          for k, v in visits.items():
+              if len(k) == 2 and k.isalpha():
+                  merged[k] = int(v or 0)
+          for k, v in local.items():
+              if len(k) == 2 and k.isalpha():
+                  merged[k] = max(int(v or 0), merged.get(k, 0))
+          merged = {k: v for k, v in merged.items() if v > 0}
+          out = {k: merged[k] for k in sorted(merged, key=lambda x: merged[x])}
+          open('source/data/visitors.json', 'w').write(json.dumps(out))
+          print('merged:', json.dumps(out))
+          PY
 
       - name: 提交源码仓（跳过构建）
         env:
@@ -181,11 +55,12 @@ jobs:
         run: |
           git config user.name "RockJesus"
           git config user.email "rockjesus@users.noreply.github.com"
-          git add source/data/visitors.json source/data/.visits-probe-state.json
+          git add source/data/visitors.json
           git diff --cached --quiet && echo "no change" || {
             git commit -m "chore: 自动同步云端访客统计 [skip ci]" -q
             git push https://x-access-token:${GH_TOKEN}@github.com/RockJesus/rockjesus-blog.git main -q
           }
+
       - name: 同步部署仓（线上立即生效）
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
