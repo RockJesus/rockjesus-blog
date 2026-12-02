@@ -1,0 +1,37 @@
+name: Music Guard
+on:
+  schedule:
+    # 不看 cron 准不准，只看线上数据健不健康：每 2 小时（15 分）巡检一次，
+    # 命中过期/可播数异常就自己下发刷新。这是 GitHub schedule 漏跑时的兜底。
+    - cron: '15 */2 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: write     # 需要 dispatch 另外两个歌单工作流
+  issues: write      # 持续失效时自动开告警 issue
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: music-guard
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Inspect live playlist and self-heal
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/guard_playlist.py
+
+      - name: Recent playlist workflow status
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "== QQ Music Sync =="
+          gh run list --workflow=qq-music-sync.yml --limit 3 --json createdAt,event,conclusion --jq '.[] | "\(.createdAt) \(.event) \(.conclusion)"' || true

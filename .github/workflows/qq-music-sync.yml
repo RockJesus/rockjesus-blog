@@ -9,6 +9,11 @@ on:
     - cron: '0 */6 * * *'
   workflow_dispatch: {}
 
+# 唯一生产源。原「Refresh Music Playlist」那条从素材仓（RockJesus/rockjesus）
+# 抄歌单的链路已于 2026-12-02 删除：实测素材仓 music/playlist.json 的 20 首抽样
+# 全部 403（C400 高品质 m4a 的 vkey 早已死），文件 updated 时间只是被改写、
+# 不代表直链新鲜。抄进来等于用死链替换活链，所以不再保留。
+
 permissions:
   contents: write
   actions: write
