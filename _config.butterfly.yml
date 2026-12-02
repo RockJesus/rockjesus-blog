@@ -4,6 +4,7 @@
 # Menu 菜单
 menu:
   主页: / || svg:home
+  灯控: /alienfx/ || fas fa-lightbulb
   加入我们||svg:users:
     QQ群: /img/qq.png || fab fa-qq
     公众号: /img/gzh.jpg || fab fa-weixin
