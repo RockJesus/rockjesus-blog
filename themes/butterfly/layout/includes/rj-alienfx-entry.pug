@@ -1,0 +1,31 @@
+//- 首页灯控入口 —— 把 /alienfx/ 从导航里的一行文字，做成首屏第一块「控制台面板」。
+//- 视觉直接沿用灯控页本体：碳黑底 + 紫青极光 + 网格 + 扫描线 + 呼吸灯。
+//- 整个区块是一个 <a>，桌面端点任意位置进站，移动端 CTA 占满一行。
+a.rj-afx-entry(href=url_for('/alienfx/'), aria-label='进入 AlienFX 灯控台：用浏览器直连 Alienware 灯控硬件')
+  span.rj-afx-atmos(aria-hidden='true')
+  span.rj-afx-grid(aria-hidden='true')
+  span.rj-afx-scan(aria-hidden='true')
+  span.rj-afx-spot(aria-hidden='true')
+  .rj-afx-inner
+    .rj-afx-emblem(aria-hidden='true')
+      span.rj-afx-ring.rj-afx-ring--a
+      span.rj-afx-ring.rj-afx-ring--b
+      i.iconfont.icon-aliens-fill.rj-afx-glyph
+    .rj-afx-copy
+      span.rj-afx-eyebrow
+        span.rj-afx-live(aria-hidden='true')
+        | ALIENFX · CONTROL DECK
+      h2.rj-afx-title 灯控台
+      p.rj-afx-desc 浏览器直连 Alienware 灯控硬件，9 种协议族自动识别：笔记本、台式机、显示器、键鼠外设，同一块面板。
+      .rj-afx-chips(aria-hidden='true')
+        each v in ['v2','v3','v4','v5','v6','v7','v8','v9']
+          span.rj-afx-chip= v
+        span.rj-afx-chip.rj-afx-chip--hot AW558
+    .rj-afx-cta
+      span.rj-afx-eq(aria-hidden='true')
+        each h in [38,64,92,52,76,44,86,58]
+          span(style=`--h:${h}%`)
+      span.rj-afx-cta-t 进入灯控台
+      svg.rj-afx-arrow(viewBox='0 0 24 24', fill='none', stroke='currentColor', stroke-width='1.9', stroke-linecap='round', stroke-linejoin='round', aria-hidden='true')
+        path(d='M4.6 12h14.2')
+        path(d='m13.2 6.2 5.8 5.8-5.8 5.8')
