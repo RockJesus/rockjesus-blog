@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # 部署期顺带体检歌单，过期就自己下发刷新
 
 concurrency:
   group: blog-deploy
@@ -71,6 +72,14 @@ jobs:
       # 同样走 CLI 而不是只靠 hexo filter —— public/ 写入有时序竞态（见 trim 那条注释）。
       - name: Stamp asset versions
         run: node scripts/asset-version.js
+
+      # 第三重触发点：不赌 cron 准点，只要有部署就检查一次歌单新鲜度。
+      # 过期/可播数过低时异步下发 QQ Music Sync；失败不挡发布（下面还有 probe 与前端降级兜底）。
+      - name: Playlist freshness check (self-heal)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/check_playlist_fresh.py public/data/playlist.json
 
       - name: Ensure domain & nojekyll
         run: |
