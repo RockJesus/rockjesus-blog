@@ -31,7 +31,7 @@ archive_dir: archives
 category_dir: categories
 code_dir: downloads/code
 i18n_dir: :lang
-skip_render: ['css/bundle.min.css', 'css/vendor/*.css', 'js/vendor/*.js']
+skip_render: ['css/bundle.min.css', 'css/vendor/*.css', 'js/vendor/*.js', 'alienfx/**']
 
 # Writing
 new_post_name: :title.md
