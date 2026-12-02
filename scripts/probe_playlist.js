@@ -171,7 +171,24 @@ async function main() {
   );
 
   if (alive.length < MIN_OK) {
-    console.log(`probe_playlist: 可播数 ${alive.length} < 阈值 ${MIN_OK}，判定为 vkey 全局失效或网络异常 → 保留原样`);
+    console.log(`probe_playlist: 可播数 ${alive.length} < 阈值 ${MIN_OK}，判定为 vkey 全局失效或网络异常`);
+    // 2026-12-02：以前这里是「保留原样」＝把 754 首 403 死链照样发上线，
+    // 前端列表满满当当、一首也播不出，反而比空歌单更难排查。
+    // 现在改成显式标记过期 + 清空 tracks：前端 init 时直接退种子曲并提示，
+    // 等 6 小时一轮的同步把新 vkey 拿到再恢复（仓库源文件不受影响）。
+    if (process.env.PROBE_DRY === '1') {
+      console.log('probe_playlist: DRY 模式，只报告不写文件');
+      return;
+    }
+    const stale = Object.assign({}, data, {
+      playable: 0,
+      tracks: [],
+      probed: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
+      expires: '2000-01-01T00:00:00Z',
+      note: '直链集体失效（vkey 过期），已标记过期；等下一次 QQ Music Sync 刷新'
+    });
+    fs.writeFileSync(file, JSON.stringify(stale));
+    console.log('probe_playlist: 已把歌单标记为过期（tracks 清空），前端将只播种子曲');
     return;
   }
   /* 抽样只用来判断整体是否健康，绝不能按抽样结果写回文件 —— 那会把 3000 首砍成 80 首 */
@@ -188,13 +205,12 @@ async function main() {
     return;
   }
 
-  const out = {
-    updated: data.updated,
+  const out = Object.assign({}, data, {
     total: data.total || tracks.length,
     playable: alive.length,
     probed: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
     tracks: alive
-  };
+  });
   const before = JSON.stringify(data).length;
   const after = JSON.stringify(out).length;
   fs.writeFileSync(file, JSON.stringify(out));

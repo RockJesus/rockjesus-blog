@@ -19,6 +19,7 @@
 """
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -200,14 +201,36 @@ def main():
               % (len(tracks), floor, prev), flush=True)
         sys.exit(1)
 
+    # 写入前自检：随机抽 5 首直链，确认真的能取到音频字节再落盘。
+    # 2026-12-02 教训：vkey 过期后整批 403，但脚本仍会「成功」写出歌单，
+    # 前端列表满满当当、一首也播不出。宁可这轮退出，也不把死链推给线上。
+    sample = random.sample(tracks, min(5, len(tracks)))
+    ok = 0
+    for t in sample:
+        try:
+            req = urllib.request.Request(t['url'], headers={'User-Agent': UA, 'Range': 'bytes=0-2047'})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                if r.status in (200, 206) and len(r.read(2048)) > 0:
+                    ok += 1
+        except Exception as exc:
+            print('  selfcheck FAIL %s: %s' % ((t['name'] or '')[:24], exc), flush=True)
+    print('SELFCHECK %d/%d ok' % (ok, len(sample)), flush=True)
+    if ok < 2:
+        print('ABORT: 直链自检失败（%d/%d 可播），保留上一版歌单' % (ok, len(sample)), flush=True)
+        sys.exit(1)
+
+    now = int(time.time())
     data = {
-        'updated': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+        'updated': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now)),
+        # 前端据此判断「这批直链是否已经过期」，过期就直接播种子曲，
+        # 而不是让用户点 754 首点不动的歌。按 22 小时寿命保守写 20 小时。
+        'expires': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now + 20 * 3600)),
         'source': 'qq',
         'playlist': os.environ.get('QQ_PLAYLIST_NAME', 'QQ 歌单'),
         'total': total,
         'playable': len(tracks),
         'tracks': tracks,
-        'note': 'QQ 音乐歌单直链，经 Meting 大陆中转生成；vkey 约 22 小时过期，由 GitHub Actions 定时刷新',
+        'note': 'QQ 音乐歌单直链，经 Meting 大陆中转生成；vkey 约 22 小时过期，由 GitHub Actions 每 6 小时刷新',
     }
     with open(OUT, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
