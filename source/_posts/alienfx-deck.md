@@ -5,6 +5,7 @@ date: 2026-12-02 23:40:00
 updated: 2026-12-02 23:40:00
 cover: /img/alienfx-deck-cover.webp
 top_img: false
+aside: false
 ---
 
 <div class="rj-deck">
@@ -61,6 +62,14 @@ top_img: false
 | v9 | 65 B | 新一代外设 |
 
 另外单独适配了 **AW3423DWF**：它走 `0xFFDA` usage page，一帧 192 字节，灯区按 zone id 寻址，和通用 v6 帧不是一套。
+
+## 就地控制（不用跳页）
+
+下面这块就是 `/alienfx/` 本体，只是被嵌进正文：授权一次，灯效模式、灯区、外设面板、试控台全部在这里操作。页面高度随内容自适应，不会出现内层滚动条。
+
+{% afxconsole %}
+
+如果这块区域一直空白，说明当前浏览器不是 Chromium 内核——点标题栏右侧「独立打开」，换 Chrome 或 Edge 再试。
 
 ## 怎么用
 
