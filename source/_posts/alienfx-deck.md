@@ -24,7 +24,7 @@ aside: false
     <p class="rj-deck-tag"><b>一块面板</b>，点亮整台 Alienware</p>
     <div class="rj-deck-roles"><span>笔记本</span><span>台式机</span><span>显示器</span><span>键盘</span><span>鼠标</span><span>AW558</span></div>
     <div class="rj-deck-rail"><span class="rj-deck-proto">v2</span><span class="rj-deck-proto">v3</span><span class="rj-deck-proto">v4</span><span class="rj-deck-proto">v5</span><span class="rj-deck-proto">v6</span><span class="rj-deck-proto">v7</span><span class="rj-deck-proto">v8</span><span class="rj-deck-proto">v9</span><span class="rj-deck-proto is-hot">AW558</span></div>
-    <a class="rj-deck-cta" href="/alienfx/">
+    <a class="rj-deck-cta" href="#afx-console">
       <span class="rj-deck-eq" aria-hidden="true"><span style="--h:55%"></span><span style="--h:90%"></span><span style="--h:70%"></span><span style="--h:100%"></span><span style="--h:45%"></span><span style="--h:80%"></span><span style="--h:60%"></span><span style="--h:95%"></span></span>
       <span class="rj-deck-cta-t">进入灯控台</span>
       <svg class="rj-deck-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
@@ -37,7 +37,7 @@ aside: false
 
 ## 它是什么
 
-`/alienfx/` 是一个跑在浏览器里的 AlienFX 控制台。用 WebHID 拿到设备句柄后，页面按 HID 描述符（厂商、报文长度、usage page）自动判断这块硬件属于哪一代 AlienFX 协议，再用对应的帧格式下发颜色、亮度和模式。
+下面那块面板就是 AlienFX 控制台本体，直接长在这篇正文里——没有第二个页面，也没有拿 iframe 套一层。用 WebHID 拿到设备句柄后，它按 HID 描述符（厂商、报文长度、usage page）自动判断这块硬件属于哪一代 AlienFX 协议，再用对应的帧格式下发颜色、亮度和模式。
 
 它不经过任何服务器：灯效指令从你的浏览器直接写进 USB/蓝牙设备。
 
@@ -65,15 +65,17 @@ aside: false
 
 ## 就地控制（不用跳页）
 
-下面这块就是 `/alienfx/` 本体，只是被嵌进正文：授权一次，灯效模式、灯区、外设面板都在这里操作，控制坞钉在模块顶部不动，往下翻灯区和日志都不会丢失状态栏。页面高度随内容自适应，不会出现内层滚动条；试控台与协议谱系这类参考资料只在独立页面里出现，不塞进正文。
+下面这块就是控制台本体，整块落在正文里：授权一次，灯效模式、灯区、外设面板都在这里操作。控制坞钉在视口顶部不动，往下翻灯区、日志、试控台都不会丢掉状态栏；试控台、协议谱系、设备覆盖这些参考面板也都在同一页里，接着往下翻就能看到。
+
+原来那个独立地址 `/alienfx/` 已经撤掉，老链接访问会自动跳到本文。
 
 {% afxconsole %}
 
-如果这块区域一直空白，说明当前浏览器不是 Chromium 内核——点标题栏右侧「独立打开」，换 Chrome 或 Edge 再试。
+如果这块面板里连按钮和灯区都没出现，说明脚本没跑起来——换 Chrome 或 Edge 打开本页，并确认没有拦截第三方脚本。
 
 ## 怎么用
 
-1. 用 Chrome 或 Edge 打开 [https://rockjesus.cn/alienfx/](https://rockjesus.cn/alienfx/)
+1. 用 Chrome 或 Edge 打开本页 [https://rockjesus.cn/alienfx-deck/](https://rockjesus.cn/alienfx-deck/)，控制台就在下面的正文里
 2. 点「连接设备」，在浏览器弹窗里勾选你的 Alienware 硬件，授予 HID 权限（AW558 只会列出可写的 `0x000C/0x01` 一条；若列表里仍有打不开的条目，点「全部 HID」一次勾上，右上「接口体检」会标出哪条可写）
 3. 页面识别出协议族后，直接在灯区条上拖颜色、调亮度
 4. 想换机器：断开重连即可，同一页面可以依次连接多台设备
@@ -88,4 +90,4 @@ aside: false
 
 ---
 
-<div class="rj-deck-cta-line"><a class="rj-deck-cta rj-deck-cta--inline" href="/alienfx/"><span class="rj-deck-cta-t">现在打开灯控台</span><svg class="rj-deck-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
+<div class="rj-deck-cta-line"><a class="rj-deck-cta rj-deck-cta--inline" href="#afx-console"><span class="rj-deck-cta-t">回到控制台</span><svg class="rj-deck-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
