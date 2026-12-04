@@ -7,12 +7,13 @@
       .sticky_layout
         include ./card_post_toc.pug
     else
-      !=partial('includes/widget/card_afx_quick', {}, {cache: true})
       .sticky_layout
         !=partial('includes/widget/card_author', {}, {cache: true})
         !=partial('includes/widget/card_top_self', {}, {cache: true})
         !=partial('includes/widget/card_recent_post', {}, {cache: true})
         !=partial('includes/widget/card_ad', {}, {cache: true})
+        //- 灯控台紧贴在访客地图上方
+        !=partial('includes/widget/card_afx_quick', {}, {cache: true})
         !=partial('includes/widget/card_webinfo', {}, {cache: true})
         !=partial('includes/widget/card_bottom_self', {}, {cache: true})
       //- 目录按用户要求压到侧栏最末，独立于上面的卡片组
@@ -20,7 +21,6 @@
         include ./card_post_toc.pug
   else
     //- page
-    !=partial('includes/widget/card_afx_quick', {}, {cache: true})
     .sticky_layout
       !=partial('includes/widget/card_author', {}, {cache: true})
       !=partial('includes/widget/card_top_self', {}, {cache: true})
@@ -30,6 +30,8 @@
       !=partial('includes/widget/card_categories', {}, {cache: true})
       !=partial('includes/widget/card_tags', {}, {cache: true})
       !=partial('includes/widget/card_archives', {}, {cache: true})
+      //- 灯控台紧贴在访客地图上方
+      !=partial('includes/widget/card_afx_quick', {}, {cache: true})
       !=partial('includes/widget/card_webinfo', {}, {cache: true})
       !=partial('includes/widget/card_bottom_self', {}, {cache: true})
     //- 目录按用户要求压到侧栏最末
