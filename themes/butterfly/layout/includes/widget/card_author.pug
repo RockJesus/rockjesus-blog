@@ -13,4 +13,9 @@ if theme.aside.card_author.enable
   
     if(theme.social)
         .card-info-social-icons.is-center
-          !=fragment_cache('social', function(){return partial('includes/header/social')}) 
+          !=fragment_cache('social', function(){return partial('includes/header/social')})
+
+    //- 原独立「人生信条」卡已并入这张名片底部，侧栏少一块卡
+    .author-info__quote
+      span.author-info__quote-txt Life is all about the journey — 人生是一场旅行，保持热爱，奔赴山海。
+      b ∞ Keep exploring 
