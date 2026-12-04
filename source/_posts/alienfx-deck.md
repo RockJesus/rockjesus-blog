@@ -49,7 +49,7 @@ top_img: false
 
 ## 怎么用
 
-1. 用 Chrome 或 Edge 打开本页 [https://rockjesus.cn/alienfx-deck/](https://rockjesus.cn/alienfx-deck/)，控制台就在下面的正文里
+1. 用 Chrome 或 Edge 打开本页 [https://rockjesus.cn/alienfx-deck/](https://rockjesus.cn/alienfx-deck/)，控制台就在本文最上面（标题下面那块）
 2. 点「连接设备」，在浏览器弹窗里勾选你的 Alienware 硬件，授予 HID 权限（AW558 只会列出可写的 `0x000C/0x01` 一条；若列表里仍有打不开的条目，点「全部 HID」一次勾上，右上「接口体检」会标出哪条可写）
 3. 页面识别出协议族后，直接在灯区条上拖颜色、调亮度
 4. 想换机器：断开重连即可，同一页面可以依次连接多台设备
