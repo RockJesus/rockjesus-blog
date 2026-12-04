@@ -119,7 +119,7 @@
 .afx-root .afxh.sub{margin-top:20px}
 
 /* ---------- 模式按钮（分段胶囊，可横滑） ---------- */
-.afx-root .modes{display:inline-flex; max-width:100%; flex-wrap:nowrap; gap:2px; overflow-x:auto; padding:3px;
+.afx-root .modes{display:flex; max-width:100%; flex-wrap:wrap; gap:2px; overflow:visible; padding:3px;
   border-radius:12px; border:1px solid rgba(255,255,255,.07); background:rgba(255,255,255,.02);
   scrollbar-width:none; -ms-overflow-style:none; overscroll-behavior-x:contain}
 .afx-root .modes::-webkit-scrollbar{display:none}
@@ -202,8 +202,11 @@
 
 /* ---------- 卡片 ---------- */
 .afx-root .grid{display:grid; grid-template-columns:1.28fr .72fr; gap:16px; margin-top:14px; align-items:start}
+/* 轨道默认 min-width:auto 会按内容最小宽撑开，模式条那种 nowrap 内容一长就把整列顶出卡片外；
+   显式归零，让列先按 1.28fr/.72fr 分配，再让内部自己换行 */
+.afx-root .grid > *{min-width:0}
 .afx-root .dock + .grid{margin-top:14px}
-.afx-root .card{position:relative; border:1px solid var(--line); border-radius:15px; padding:15px 15px 13px;
+.afx-root .card{position:relative; min-width:0; border:1px solid var(--line); border-radius:15px; padding:15px 15px 13px;
   background:var(--panel); box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
   transition:border-color .2s ease,box-shadow .2s ease}
 .afx-root .card::before{content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
