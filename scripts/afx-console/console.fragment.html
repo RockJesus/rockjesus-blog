@@ -310,8 +310,13 @@
 .afx-root .dpiCell.is-cur span::after{content:" · 当前"; color:#22d3ee; letter-spacing:0}
 
 /* ---------- 能力体检表 ---------- */
-.afx-root .capBox{margin-top:10px}
+.afx-root .capBox{margin-top:10px; overflow-x:auto; -webkit-overflow-scrolling:touch}
 #afxRoot .capBox table{width:100%; border-collapse:collapse; font-size:11.4px}
+#afxRoot .capBox td{overflow-wrap:anywhere}
+/* 窄屏：4 列表格放不下，让表格自己横向滚动，别把整页撑宽 */
+@media (max-width:600px){
+  #afxRoot .capBox table{min-width:460px}
+}
 #afxRoot .capBox th{text-align:left; font-weight:600; font-size:9.8px; letter-spacing:.09em; text-transform:uppercase;
   color:var(--dim2); padding:0 6px 6px; border-bottom:1px solid rgba(255,255,255,.10)}
 #afxRoot .capBox td{padding:6px; border-bottom:1px dashed rgba(255,255,255,.07); vertical-align:top}
