@@ -3,7 +3,7 @@
 //- 原来的「快捷入口」卡（浏览全部文章 / 下载 EFI）常驻占一屏，但两条都是偶尔才点的；
 //- 真正每篇都想顺手摸一下的是灯：换色、调亮度。于是把这张卡改成灯控台的手柄，
 //- 12 个 AWCC 官方预设色 + 一条亮度滑杆，点色块就直接下发到内置灯；
-//- 顶部两枚小胶囊切换对象：键盘 17 R4（11 区写会话）/ 鼠标 AW558（0x5A 64B 帧）。
+//- 顶部两枚小胶囊切换对象：键盘（11 区写会话）/ 鼠标（0x5A 64B 帧）。只分类别，卡面不写具体型号。
 //- 两块共用一套色块与滑杆，各自记自己的颜色与亮度，卡面不额外长高。
 //-
 //- 控制器在 /js/afx-quick.js（两条最小写链路，帧与灯控台 app.js 逐字节一致）。
@@ -21,8 +21,8 @@
     span 灯控台
     span.rj-aq-state#rjAqState 未连接
   .rj-aq-tabs#rjAqTabs(role='tablist' aria-label='控制对象')
-    button.rj-aq-tab.is-on(type='button' data-dev='r4' role='tab' aria-selected='true') 键盘 17 R4
-    button.rj-aq-tab(type='button' data-dev='mouse' role='tab' aria-selected='false') 鼠标 AW558
+    button.rj-aq-tab.is-on(type='button' data-dev='r4' role='tab' aria-selected='true') 键盘
+    button.rj-aq-tab(type='button' data-dev='mouse' role='tab' aria-selected='false') 鼠标
   .rj-aq-presets#rjAqPresets(role='group' aria-label='预设颜色')
     each c in RJ_AQ_COLORS
       button.rj-aq-sw(type='button' data-color=c[0] style=`--rj-aq-c:${c[0]}` title=c[1] aria-label=`预设 ${c[1]}` aria-pressed='false')
