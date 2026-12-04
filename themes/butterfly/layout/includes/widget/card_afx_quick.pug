@@ -1,0 +1,42 @@
+//- 侧栏「灯控台」卡 —— 预设 + 亮度 + 入口
+//-
+//- 原来的「快捷入口」卡（浏览全部文章 / 下载 EFI）常驻占一屏，但两条都是偶尔才点的；
+//- 真正每篇都想顺手摸一下的是灯：换色、调亮度。于是把这张卡改成灯控台的手柄，
+//- 12 个 AWCC 官方预设色 + 一条亮度滑杆，点色块就直接下发到 17 R4 的内置灯；
+//- 文章归档 / 下载 EFI 降级成卡底的一行文字链，入口不丢，也不再抢视觉。
+//-
+//- 控制器在 /js/afx-quick.js（只带 11 区那段写会话，帧与灯控台 app.js 逐字节一致）。
+//- 灯控台文章页自己也开着控制台，那里卡片自动切成「回到面板」，避免两处同时发包。
+-
+  const RJ_AQ_COLORS = [
+    ['#0000F0', '蓝'], ['#1E3CF0', '靛'], ['#28A0F0', '天蓝'], ['#000000', '黑'],
+    ['#14DC12', '绿'], ['#78F000', '黄绿'], ['#C8F400', '柠檬'], ['#F08000', '橙'],
+    ['#F00000', '红'], ['#B40078', '玫红'], ['#B400B4', '紫红'], ['#3200F0', '紫']
+  ]
+.card-widget.card-afx-quick#rj-afx-quick(data-state='idle')
+  .item-headline
+    svg.rj-aq-hd(viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
+      path(d='M13.2 3.4 5.6 13.4h5.4l-.8 7.2 7.6-10h-5.4z')
+    span 灯控台
+    span.rj-aq-state#rjAqState 未连接
+  .rj-aq-presets#rjAqPresets(role='group' aria-label='预设颜色')
+    each c in RJ_AQ_COLORS
+      button.rj-aq-sw(type='button' data-color=c[0] style=`--rj-aq-c:${c[0]}` title=c[1] aria-label=`预设 ${c[1]}` aria-pressed='false')
+  .rj-aq-bri
+    span.rj-aq-bri-k 亮度
+    input.rj-aq-range#rjAqBri(type='range' min='20' max='100' step='1' value='100' aria-label='亮度')
+    output.rj-aq-bri-v#rjAqBriVal 100%
+  a.rj-aq-open#rjAqOpen(href=url_for('/alienfx-deck/'))
+    span.rj-aq-open-ico
+      svg.rj-aq-svg(viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
+        path(d='M13.2 3.4 5.6 13.4h5.4l-.8 7.2 7.6-10h-5.4z')
+    span.rj-aq-open-tx
+      span.rj-aq-open-t 打开灯控台
+      span.rj-aq-open-s 12 预设 · 8 灯效 · 宏 / DPI
+    span.rj-aq-open-go
+      svg.rj-aq-svg(viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
+        path(d='M9.6 6.2 15.4 12l-5.8 5.8')
+  .rj-aq-mini
+    a(href=url_for('/archives/')) 文章归档
+    span.rj-aq-sep ·
+    a(href='https://github.com/RockJesus/Alienware-Hackintosh' target='_blank' rel='noopener noreferrer') 下载 EFI

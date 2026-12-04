@@ -368,6 +368,8 @@ inject:
     - <script src="/js/liquid-glass.js?v=1.8.0" defer></script>
     # 灯控台文章首屏的粒子星尘（只在存在 .rj-deck 的页面启动）
     - <script src="/js/alienfx-deck.js?v=1.0.0" defer></script>
+    # 侧栏「灯控台」快捷卡：预设 / 亮度直接下发到 17 R4 内置灯（WebHID）
+    - <script src="/js/afx-quick.js?v=1.0.0" defer></script>
     - "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-MBJRWEHZ50');(function(){var done=false;var gate=false;var go=function(){if(done)return;done=true;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-MBJRWEHZ50';document.head.appendChild(s);};var later=function(){if(gate)return;gate=true;window.requestIdleCallback?requestIdleCallback(go,{timeout:4000}):setTimeout(go,2000);};document.addEventListener('rj:player-ready',later);document.addEventListener('rj:hero-ready',function(){setTimeout(later,2500);});if(document.readyState==='complete'){setTimeout(later,8000);}else{addEventListener('load',function(){setTimeout(later,8000);});}setTimeout(later,20000);})();document.addEventListener('pjax:complete',function(){gtag('config','G-MBJRWEHZ50',{page_path:location.pathname});});</script>"
   bottom:
     - <div id="site-player"></div>
