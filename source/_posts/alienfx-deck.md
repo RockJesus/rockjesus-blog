@@ -7,36 +7,13 @@ cover: /img/alienfx-deck-cover.webp
 top_img: false
 ---
 
-<div class="rj-deck">
-  <canvas class="rj-deck-fx" aria-hidden="true"></canvas>
-  <span class="rj-deck-glow" aria-hidden="true"></span>
-  <span class="rj-deck-floor" aria-hidden="true"></span>
-  <span class="rj-deck-sweep" aria-hidden="true"></span>
-  <div class="rj-deck-body">
-    <div class="rj-deck-eyebrow"><i class="rj-deck-pulse"></i>ROCKJESUS HARDWARE LAB<span class="rj-deck-eyebrow-x"><span class="rj-deck-sep"></span>WEBHID</span></div>
-    <div class="rj-deck-mark" aria-hidden="true">
-      <span class="rj-deck-ring"></span>
-      <span class="rj-deck-ring rj-deck-ring-2"></span>
-      <i class="iconfont icon-aliens-fill rj-deck-glyph"></i>
-    </div>
-    <div class="rj-deck-word-wrap"><span class="rj-deck-word">ALIENFX</span></div>
-    <p class="rj-deck-tag"><b>一块面板</b>，点亮整台 Alienware</p>
-    <div class="rj-deck-roles"><span>笔记本</span><span>台式机</span><span>显示器</span><span>键盘</span><span>鼠标</span><span>AW558</span></div>
-    <div class="rj-deck-rail"><span class="rj-deck-proto">v2</span><span class="rj-deck-proto">v3</span><span class="rj-deck-proto">v4</span><span class="rj-deck-proto">v5</span><span class="rj-deck-proto">v6</span><span class="rj-deck-proto">v7</span><span class="rj-deck-proto">v8</span><span class="rj-deck-proto">v9</span><span class="rj-deck-proto is-hot">AW558</span></div>
-    <a class="rj-deck-cta" href="#afx-console">
-      <span class="rj-deck-eq" aria-hidden="true"><span style="--h:55%"></span><span style="--h:90%"></span><span style="--h:70%"></span><span style="--h:100%"></span><span style="--h:45%"></span><span style="--h:80%"></span><span style="--h:60%"></span><span style="--h:95%"></span></span>
-      <span class="rj-deck-cta-t">进入灯控台</span>
-      <svg class="rj-deck-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
-    </a>
-    <p class="rj-deck-note">Chrome / Edge · 本地直连 · 不装软件</p>
-  </div>
-</div>
+{% afxconsole %}
 
-> 浏览器直接握住 Alienware 的灯控芯片：点一下按钮，Windows 上的 AWCC、Mac 上的 AlienMAC 都不用开。
+> 页面一打开就是控制台本体。授权一次设备，Windows 上的 AWCC、Mac 上的 AlienMAC 都不用开。
 
 ## 它是什么
 
-下面那块面板就是 AlienFX 控制台本体，直接长在这篇正文里——没有第二个页面，也没有拿 iframe 套一层。用 WebHID 拿到设备句柄后，它按 HID 描述符（厂商、报文长度、usage page）自动判断这块硬件属于哪一代 AlienFX 协议，再用对应的帧格式下发颜色、亮度和模式。
+顶上那块面板就是 AlienFX 控制台本体，直接长在这篇正文里——没有第二个页面，也没有拿 iframe 套一层。用 WebHID 拿到设备句柄后，它按 HID 描述符（厂商、报文长度、usage page）自动判断这块硬件属于哪一代 AlienFX 协议，再用对应的帧格式下发颜色、亮度和模式。
 
 它不经过任何服务器：灯效指令从你的浏览器直接写进 USB/蓝牙设备。
 
@@ -64,7 +41,7 @@ top_img: false
 
 ## 就地控制（不用跳页）
 
-下面这块就是控制台本体，整块落在正文里：授权一次，灯效模式、灯区、外设面板都在这里操作。控制坞钉在视口顶部不动，往下翻灯区、日志、试控台都不会丢掉状态栏；试控台、协议谱系、设备覆盖这些参考面板也都在同一页里，接着往下翻就能看到。
+页面最上面就是控制台本体，整块落在正文里：授权一次，灯效模式、灯区、外设面板都在这里操作。控制坞钉在视口顶部不动，往下翻灯区、日志、试控台都不会丢掉状态栏；试控台、协议谱系、设备覆盖这些参考面板也都在同一页里，接着往下翻就能看到。
 
 原来那个独立地址 `/alienfx/` 已经撤掉，老链接访问会自动跳到本文。
 
