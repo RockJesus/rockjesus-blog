@@ -3,7 +3,7 @@
 //- 原来的「快捷入口」卡（浏览全部文章 / 下载 EFI）常驻占一屏，但两条都是偶尔才点的；
 //- 真正每篇都想顺手摸一下的是灯：换色、调亮度。于是把这张卡改成灯控台的手柄，
 //- 12 个 AWCC 官方预设色 + 一条亮度滑杆，点色块就直接下发到内置灯；
-//- 顶部两枚小胶囊切换对象：键盘（11 区写会话）/ 鼠标（0x5A 64B 帧）。只分类别，卡面不写具体型号；右侧一枚小按钮显式连接 / 断开当前设备。
+//- 顶部三枚小胶囊切换对象：键盘（11 区写会话）/ 鼠标（0x5A 64B 帧）/ 显示器（AW3423DWF 192B 登录握手）。只分类别，卡面不写具体型号；右侧一枚小按钮显式连接 / 断开当前设备。
 //- 「打开灯控台」是标题行右上角的小胶囊，不再占卡底一整行。
 //- 两块共用一套色块与滑杆，各自记自己的颜色与亮度，卡面不额外长高。
 //-
@@ -30,6 +30,7 @@
     .rj-aq-tabs#rjAqTabs(role='tablist' aria-label='控制对象')
       button.rj-aq-tab.is-on(type='button' data-dev='r4' role='tab' aria-selected='true') 键盘
       button.rj-aq-tab(type='button' data-dev='mouse' role='tab' aria-selected='false') 鼠标
+      button.rj-aq-tab(type='button' data-dev='mon' role='tab' aria-selected='false' title='AW3423DWF 显示器：背面 Logo / 编号灯 / 电源键') 显示器
     button.rj-aq-conn#rjAqConn(type='button' aria-label='连接键盘' aria-pressed='false') 连接
   .rj-aq-presets#rjAqPresets(role='group' aria-label='预设颜色')
     each c in RJ_AQ_COLORS
@@ -38,4 +39,4 @@
     span.rj-aq-bri-k 亮度
     input.rj-aq-range#rjAqBri(type='range' min='20' max='100' step='1' value='100' aria-label='亮度')
     output.rj-aq-bri-v#rjAqBriVal 100%
-    button.rj-aq-off#rjAqOff(type='button' aria-label='全部熄灭' title='全部熄灭：两路一起关灯') 全灭
+    button.rj-aq-off#rjAqOff(type='button' aria-label='全部熄灭' title='全部熄灭：键盘 · 鼠标 · 显示器一起关') 全灭
