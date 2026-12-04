@@ -2,10 +2,11 @@
 //-
 //- 原来的「快捷入口」卡（浏览全部文章 / 下载 EFI）常驻占一屏，但两条都是偶尔才点的；
 //- 真正每篇都想顺手摸一下的是灯：换色、调亮度。于是把这张卡改成灯控台的手柄，
-//- 12 个 AWCC 官方预设色 + 一条亮度滑杆，点色块就直接下发到 17 R4 的内置灯；
-//- 文章归档 / 下载 EFI 降级成卡底的一行文字链，入口不丢，也不再抢视觉。
+//- 12 个 AWCC 官方预设色 + 一条亮度滑杆，点色块就直接下发到内置灯；
+//- 顶部两枚小胶囊切换对象：键盘 17 R4（11 区写会话）/ 鼠标 AW558（0x5A 64B 帧）。
+//- 两块共用一套色块与滑杆，各自记自己的颜色与亮度，卡面不额外长高。
 //-
-//- 控制器在 /js/afx-quick.js（只带 11 区那段写会话，帧与灯控台 app.js 逐字节一致）。
+//- 控制器在 /js/afx-quick.js（两条最小写链路，帧与灯控台 app.js 逐字节一致）。
 //- 灯控台文章页自己也开着控制台，那里卡片自动切成「回到面板」，避免两处同时发包。
 -
   const RJ_AQ_COLORS = [
@@ -13,12 +14,15 @@
     ['#14DC12', '绿'], ['#78F000', '黄绿'], ['#C8F400', '柠檬'], ['#F08000', '橙'],
     ['#F00000', '红'], ['#B40078', '玫红'], ['#B400B4', '紫红'], ['#3200F0', '紫']
   ]
-.card-widget.card-afx-quick#rj-afx-quick(data-state='idle')
+.card-widget.card-afx-quick#rj-afx-quick(data-state='idle' data-dev='r4')
   .item-headline
     svg.rj-aq-hd(viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
       path(d='M13.2 3.4 5.6 13.4h5.4l-.8 7.2 7.6-10h-5.4z')
     span 灯控台
     span.rj-aq-state#rjAqState 未连接
+  .rj-aq-tabs#rjAqTabs(role='tablist' aria-label='控制对象')
+    button.rj-aq-tab.is-on(type='button' data-dev='r4' role='tab' aria-selected='true') 键盘 17 R4
+    button.rj-aq-tab(type='button' data-dev='mouse' role='tab' aria-selected='false') 鼠标 AW558
   .rj-aq-presets#rjAqPresets(role='group' aria-label='预设颜色')
     each c in RJ_AQ_COLORS
       button.rj-aq-sw(type='button' data-color=c[0] style=`--rj-aq-c:${c[0]}` title=c[1] aria-label=`预设 ${c[1]}` aria-pressed='false')
@@ -32,11 +36,7 @@
         path(d='M13.2 3.4 5.6 13.4h5.4l-.8 7.2 7.6-10h-5.4z')
     span.rj-aq-open-tx
       span.rj-aq-open-t 打开灯控台
-      span.rj-aq-open-s 12 预设 · 8 灯效 · 宏 / DPI
+      span.rj-aq-open-s 12 预设 · 键盘 + 鼠标 · 宏 / DPI
     span.rj-aq-open-go
       svg.rj-aq-svg(viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
         path(d='M9.6 6.2 15.4 12l-5.8 5.8')
-  .rj-aq-mini
-    a(href=url_for('/archives/')) 文章归档
-    span.rj-aq-sep ·
-    a(href='https://github.com/RockJesus/Alienware-Hackintosh' target='_blank' rel='noopener noreferrer') 下载 EFI
