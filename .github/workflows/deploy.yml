@@ -52,6 +52,16 @@ jobs:
       - name: Trim playlist asset
         run: node scripts/trim_playlist.js
 
+      # 封面清理：cover 全走第三方代理，QQ 侧没图的曲目会被 302 到一张
+      # T002R90x90M000.jpg 占位图，而它在腾讯侧已经 404 —— 每个页面首屏白发一次
+      # 必然失败的请求（运行时靠 onerror 兜底，视觉没问题，但控制台一直脏）。
+      # 按 mid 缓存到 .cover-probe.json（随仓库提交），稳态构建零网络；
+      # 新增曲目才补探。死链占比 > 70% 时脚本自己放弃写入。
+      - name: Filter dead album covers
+        env:
+          COVER_CONCURRENCY: '10'
+        run: node scripts/filter_covers.js public/data/playlist.json
+
       # 直链可用性探测：trim 只剔「根本没有 url」的（3064→961），但这 961 条里
       # 只有 130 条真能读出字节，其余 831 条 CDN 直接 403（版权/会员限制）。
       # 实测该比例与 vkey 年龄无关（08:29 与 10:43 两版歌单结果完全一致），
