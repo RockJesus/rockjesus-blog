@@ -19,8 +19,9 @@
   .item-headline
     svg.rj-aq-hd(viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
       path(d='M13.2 3.4 5.6 13.4h5.4l-.8 7.2 7.6-10h-5.4z')
-    span 灯控台
+    span.rj-aq-t 灯控台
     span.rj-aq-state#rjAqState 未连接
+    button.rj-aq-conn#rjAqConn(type='button' aria-label='连接设备' aria-pressed='false') 连接设备
     a.rj-aq-open#rjAqOpen(href=url_for('/alienfx-deck/') aria-label='打开灯控台' title='12 预设 · 键盘 + 鼠标 · 宏 / DPI')
       span.rj-aq-open-t 打开
       span.rj-aq-open-go
@@ -31,7 +32,6 @@
       button.rj-aq-tab.is-on(type='button' data-dev='r4' role='tab' aria-selected='true') 键盘
       button.rj-aq-tab(type='button' data-dev='mouse' role='tab' aria-selected='false') 鼠标
       button.rj-aq-tab(type='button' data-dev='mon' role='tab' aria-selected='false' title='AW3423DWF 显示器：背面 Logo / 编号灯 / 电源键') 显示器
-    button.rj-aq-conn#rjAqConn(type='button' aria-label='连接键盘' aria-pressed='false') 连接
   .rj-aq-presets#rjAqPresets(role='group' aria-label='预设颜色')
     each c in RJ_AQ_COLORS
       button.rj-aq-sw(type='button' data-color=c[0] style=`--rj-aq-c:${c[0]}` title=c[1] aria-label=`预设 ${c[1]}` aria-pressed='false')
