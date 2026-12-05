@@ -1,12 +1,12 @@
 /* {% afxconsole %} —— 把 AlienFX 灯控台整块内联进文章正文（不再有独立的 /alienfx/ 页面）。
  *
  * 结构：
- *   scripts/afx-console/console.fragment.html  面板本体（dock + 灯区 + 试控台 + 谱系 + 日志 + 设备 + 覆盖 + 说明 + 来源）
+ *   _fragments/afx-console/console.fragment.html  面板本体（dock + 灯区 + 试控台 + 谱系 + 日志 + 设备 + 覆盖 + 说明 + 来源）
  *   source/alienfx/app.js                      灯控逻辑（同一份实现，文章页与任何页面共用）
  *   source/alienfx/device-init.json            AWCC 实抓帧，供「校验灯区表」反查
  *
  * 为什么不塞 iframe：整块面板直接长在正文里，控制坞的 position:sticky 才能真的钉在视口顶部；
- * 面板里所有 CSS 都已按 .afx-root 前缀收窄（见 scripts/afx-console/console.fragment.html 顶部），
+ * 面板里所有 CSS 都已按 .afx-root 前缀收窄（见 _fragments/afx-console/console.fragment.html 顶部），
  * 既不污染主题样式，也不被主题的 button/table/input 规则改掉。
  *
  * 用法（md 正文里单独一行）：
@@ -17,7 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const FRAG_PATH = path.join(__dirname, 'afx-console', 'console.fragment.html');
+const FRAG_PATH = path.join(__dirname, '..', '_fragments', 'afx-console', 'console.fragment.html');
 let fragCache = null;
 
 function fragment() {
