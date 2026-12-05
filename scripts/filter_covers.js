@@ -21,6 +21,9 @@
  * 的按「最老优先」重探，单次构建最多重探 MAX_PROBE 条（默认 150），
  * 729 首大约 5 次构建轮完一遍，不会让某次 CI 突然多跑七百个请求。
  *
+ * 人工钉选：cover-overrides.json（仓库根，不能放 scripts/ ——Hexo 会把 scripts/ 下
+ * 每个文件当插件 eval，放个 .json 进去每次构建都报 SyntaxError）。
+ *
  * 安全阀：死链占比 > 70% 时不写文件（多半是代理改了行为或网络被墙），
  * 宁可留几条 404 也不要把整张歌单的封面全打成默认图。
  *
@@ -40,6 +43,7 @@ const https = require('https');
 const FILE = process.argv.slice(2).find(a => !a.startsWith('--')) || 'public/data/playlist.json';
 const REFRESH = process.argv.includes('--refresh');
 const CACHE_FILE = path.resolve('.cover-probe.json');
+const OVERRIDE_FILE = path.resolve('cover-overrides.json');
 const LOCAL_FALLBACK = '/img/pl-cover-default.webp';
 
 const CONC = Math.max(1, parseInt(process.env.COVER_CONCURRENCY || '10', 10));
@@ -101,6 +105,21 @@ async function pool(items, worker) {
   await Promise.all(Array.from({ length: Math.min(CONC, items.length) }, run));
 }
 
+/* 人工钉选：命中就完全绕开探针，也不再被「死链」规则改回默认图。
+   单曲想换一张真封面、或者想强行用默认图看效果，都往这里写一条。 */
+function loadOverrides() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(OVERRIDE_FILE, 'utf8'));
+    const o = raw && typeof raw === 'object' ? (raw.overrides || {}) : {};
+    const out = {};
+    for (const k of Object.keys(o)) {
+      const v = o[k];
+      if (typeof v === 'string' && v.trim()) out[k] = v.trim();
+    }
+    return out;
+  } catch (e) { return {}; }
+}
+
 function loadCache() {
   let raw;
   try { raw = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8')); } catch (e) { return {}; }
@@ -123,13 +142,16 @@ async function main() {
 
   const now = Date.now();
   const cache = REFRESH ? {} : loadCache();
+  const overrides = loadOverrides();
   const fresh = [];
   const stale = [];
   const seen = new Set();
   for (const t of tracks) {
-    const mid = midOf(t && t.cover);
+    // 钉选优先：以曲目自带的 mid 定位（封面被换过也还认得出来）
+    const mid = (t && t.mid) || midOf(t && t.cover);
     if (!mid || seen.has(mid)) continue;
     seen.add(mid);
+    if (overrides[mid]) continue;   // 人工钉过的不探
     const e = cache[mid];
     if (!e || verdictOf(e) === 'unknown') fresh.push(mid);
     else if (now - e.t > TTL_MS) stale.push(mid);
@@ -167,9 +189,19 @@ async function main() {
     return;
   }
 
+  let pinned = 0;
+  for (const t of tracks) {
+    const mid = (t && t.mid) || midOf(t && t.cover);
+    if (mid && overrides[mid] && t.cover !== overrides[mid]) {
+      t.cover = overrides[mid];
+      pinned++;
+    }
+  }
+
   let replaced = 0;
   for (const t of tracks) {
-    const mid = midOf(t && t.cover);
+    const mid = (t && t.mid) || midOf(t && t.cover);
+    if (mid && overrides[mid]) continue;
     if (mid && verdictOf(cache[mid]) === 'dead' && t.cover !== LOCAL_FALLBACK) {
       t.cover = LOCAL_FALLBACK;
       replaced++;
@@ -177,7 +209,7 @@ async function main() {
   }
 
   fs.writeFileSync(CACHE_FILE, JSON.stringify(cache, null, 0) + '\n');
-  if (replaced) {
+  if (replaced || pinned) {
     fs.writeFileSync(file, JSON.stringify({
       updated: data.updated,
       total: data.total,
@@ -185,7 +217,7 @@ async function main() {
       tracks
     }));
   }
-  console.log(`covers: ${replaced}/${tracks.length} 换成默认图 · 判定 ${judged.length} 条（死 ${deadMids.size}）· 未知 ${Object.keys(cache).length - judged.length}`);
+  console.log(`covers: ${replaced}/${tracks.length} 换成默认图 · 钉选 ${pinned} 条 · 判定 ${judged.length} 条（死 ${deadMids.size}）· 未知 ${Object.keys(cache).length - judged.length}`);
 }
 
 if (require.main === module) main();

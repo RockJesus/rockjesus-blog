@@ -31,6 +31,12 @@
       button.rj-aq-tab.is-on(type='button' data-dev='r4' role='tab' aria-selected='true') 键盘
       button.rj-aq-tab(type='button' data-dev='mouse' role='tab' aria-selected='false') 鼠标
       button.rj-aq-tab(type='button' data-dev='mon' role='tab' aria-selected='false' title='AW3423DWF 显示器：背面 Logo / 编号灯 / 电源键') 显示器
+    button.rj-aq-fxhead#rjAqFxHead(type='button' aria-expanded='false' aria-controls='rjAqPresets' aria-label='展开光效选择')
+      i.rj-aq-dot#rjAqFxDot(aria-hidden='true')
+      span.rj-aq-fxhead-v#rjAqFxName 常亮
+      svg.rj-aq-fxhead-go(viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
+        path(d='M7.4 10.2 12 14.8l4.6-4.6')
+  .rj-aq-prev#rjAqPrev(aria-hidden='true')
   .rj-aq-presets#rjAqPresets(role='group' aria-label='光效预设')
   .rj-aq-bri
     span.rj-aq-bri-k 亮度

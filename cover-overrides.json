@@ -1,0 +1,7 @@
+{
+  "_note": "封面人工钉选。key = 曲目 mid（歌单里的 mid 字段），value = 要用的封面：站内路径（/img/xxx.webp）或图片直链。列在这里的曲目不再进探针队列，也不会被换成默认图；想恢复自动判定就删掉这一项。",
+  "_example": {
+    "0023Puca4JEyNT": "/img/pl-cover-default.webp"
+  },
+  "overrides": {}
+}
