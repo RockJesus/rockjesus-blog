@@ -360,6 +360,9 @@ inject:
     # 合并后请求 4→1、体积 347.7 KB→205.5 KB（-40.9%），层叠顺序与原注入顺序一致。
     - <link rel="stylesheet" href="/css/bundle.min.css?v=1.8.0">
     - <link rel="stylesheet" href="//at.alicdn.com/t/font_2875562_kkb6ns0eiij.css">
+    # 失焦暂停：窗口没焦点时挂起 rAF / CSS 帧动画 / 背景视频，回来接着跑。
+    # 必须排在其它脚本前面 —— 它要先把 requestAnimationFrame 包起来。
+    - <script src="/js/fx-idle.js?v=1.0.0" defer></script>
     - <script src="/js/player.js?v=1.8.0" defer></script>
     - <script src="/js/rj-enhance.js?v=1.8.0" defer></script>
     - <script src="/js/oc-video-bg.js?v=1.0.2" defer></script>
