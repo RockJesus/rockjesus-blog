@@ -5,6 +5,7 @@ date: 2019-01-11 13:48:26
 updated: 2026-11-27 02:34:18
 cover: /img/mac-poster.webp
 cover_video: /img/mac.mp4
+sticky: 2
 ---
 
 > 以前键盘背光只能进 Win 用 AWCC 改，Mac 下一直没有对应软件。现在有了原生 macOS 工具 **AlienMAC**：纯用户态走 IOKit HID 通信，不需要装 kext、不用关闭 SIP、也不用再开 Win 虚拟机，在菜单栏直接控制 17 R4 的键盘四区和整机灯效。

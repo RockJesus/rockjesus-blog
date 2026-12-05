@@ -5,6 +5,7 @@ date: 2026-12-02 23:40:00
 updated: 2026-12-02 23:40:00
 cover: /img/alienfx-deck-cover.webp
 top_img: false
+sticky: 3
 ---
 
 {% afxconsole %}
