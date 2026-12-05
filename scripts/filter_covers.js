@@ -16,6 +16,11 @@
  * 结论按 mid 缓存在仓库根的 .cover-probe.json 里（随仓库提交），
  * 稳态构建零网络请求；歌单新增曲目时只多探那几条。
  *
+ * 缓存会过期：QQ 侧后来补上专辑图的曲目，如果一直沿用旧的「死」判定，
+ * 就会永久显示站内默认图。所以每条结论带时间戳，超过 TTL（默认 30 天）
+ * 的按「最老优先」重探，单次构建最多重探 MAX_PROBE 条（默认 150），
+ * 729 首大约 5 次构建轮完一遍，不会让某次 CI 突然多跑七百个请求。
+ *
  * 安全阀：死链占比 > 70% 时不写文件（多半是代理改了行为或网络被墙），
  * 宁可留几条 404 也不要把整张歌单的封面全打成默认图。
  *
@@ -25,6 +30,8 @@
  * 环境变量：
  *   COVER_CONCURRENCY  并发数，默认 10
  *   COVER_TIMEOUT      单条超时 ms，默认 6000
+ *   COVER_TTL_DAYS     缓存有效期（天），默认 30
+ *   COVER_MAX_PROBE    单次最多重探条数，默认 150
  */
 const fs = require('fs');
 const path = require('path');
@@ -38,6 +45,8 @@ const LOCAL_FALLBACK = '/img/pl-cover-default.webp';
 const CONC = Math.max(1, parseInt(process.env.COVER_CONCURRENCY || '10', 10));
 const TIMEOUT = Math.max(1000, parseInt(process.env.COVER_TIMEOUT || '6000', 10));
 const DEAD_RATIO_MAX = 0.7;
+const TTL_MS = Math.max(1, parseInt(process.env.COVER_TTL_DAYS || '30', 10)) * 86400000;
+const MAX_PROBE = Math.max(1, parseInt(process.env.COVER_MAX_PROBE || '150', 10));
 
 /* 占位图文件名恰好是 T002R90x90M000.jpg；真封面是 T002R90x90M000<专辑mid>.jpg，
    带同前缀，所以只能整名比对，不能用 includes。 */
@@ -93,8 +102,18 @@ async function pool(items, worker) {
 }
 
 function loadCache() {
-  try { return JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8')); } catch (e) { return {}; }
+  let raw;
+  try { raw = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8')); } catch (e) { return {}; }
+  const out = {};
+  for (const k of Object.keys(raw)) {
+    const v = raw[k];
+    // 旧格式是纯字符串（无时间戳），当作「很久以前判的」，会被逐步重探
+    out[k] = typeof v === 'string' ? { v, t: 0 } : { v: v.v || 'unknown', t: v.t || 0 };
+  }
+  return out;
 }
+
+const verdictOf = e => (e && e.v) || 'unknown';
 
 async function main() {
   const file = path.resolve(FILE);
@@ -102,29 +121,45 @@ async function main() {
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
   const tracks = Array.isArray(data.tracks) ? data.tracks : [];
 
+  const now = Date.now();
   const cache = REFRESH ? {} : loadCache();
-  const need = [];
+  const fresh = [];
+  const stale = [];
   const seen = new Set();
   for (const t of tracks) {
     const mid = midOf(t && t.cover);
     if (!mid || seen.has(mid)) continue;
     seen.add(mid);
-    if (!cache[mid] || cache[mid] === 'unknown') need.push(mid);
+    const e = cache[mid];
+    if (!e || verdictOf(e) === 'unknown') fresh.push(mid);
+    else if (now - e.t > TTL_MS) stale.push(mid);
   }
+  // 新曲目优先（它们还没有任何结论），再按最老时间戳补探
+  stale.sort((a, b) => (cache[a].t || 0) - (cache[b].t || 0));
+  const queue = fresh.concat(stale);
+  const need = queue.slice(0, MAX_PROBE);
+  const skipped = queue.length - need.length;
 
   if (need.length) {
-    // 只探「还不认识」的，已判定的零请求
-    process.stdout.write(`probe ${need.length}/${seen.size} covers... `);
+    process.stdout.write('probe ' + need.length + '/' + seen.size + ' covers (' + fresh.length + ' new, ' + (need.length - Math.min(fresh.length, need.length)) + ' stale)... ');
     let n = 0;
     await pool(need, async mid => {
-      cache[mid] = await probe(mid);
-      if (++n % 25 === 0) process.stdout.write(`${n} `);
+      const prev = cache[mid];
+      const v = await probe(mid);
+      // 网络抖动不该把已确认的结论冲成 unknown（那会把封面重新打回死链）
+      if (v === 'unknown' && prev && verdictOf(prev) !== 'unknown') {
+        cache[mid] = prev;
+      } else {
+        cache[mid] = { v, t: now };
+      }
+      if (++n % 25 === 0) process.stdout.write(n + ' ');
     });
     console.log('done');
   }
+  if (skipped > 0) console.log('defer ' + skipped + ' 条过期结论到下次构建（COVER_MAX_PROBE=' + MAX_PROBE + '）');
 
-  const deadMids = new Set(Object.keys(cache).filter(k => cache[k] === 'dead'));
-  const judged = Object.keys(cache).filter(k => cache[k] !== 'unknown');
+  const deadMids = new Set(Object.keys(cache).filter(k => verdictOf(cache[k]) === 'dead'));
+  const judged = Object.keys(cache).filter(k => verdictOf(cache[k]) !== 'unknown');
   const ratio = judged.length ? deadMids.size / judged.length : 0;
 
   if (judged.length >= 20 && ratio > DEAD_RATIO_MAX) {
@@ -135,7 +170,7 @@ async function main() {
   let replaced = 0;
   for (const t of tracks) {
     const mid = midOf(t && t.cover);
-    if (mid && cache[mid] === 'dead' && t.cover !== LOCAL_FALLBACK) {
+    if (mid && verdictOf(cache[mid]) === 'dead' && t.cover !== LOCAL_FALLBACK) {
       t.cover = LOCAL_FALLBACK;
       replaced++;
     }
