@@ -4,7 +4,9 @@
 # Menu 菜单
 menu:
   主页: / || svg:home
-  灯控: /alienfx-deck/ || svg:bulb
+  灯控||svg:bulb:
+    网页版: /alienfx-deck/ || svg:earth
+    mac 版: /light/ || svg:keyboard
   加入我们||svg:users:
     QQ群: /img/qq.png || fab fa-qq
     公众号: /img/gzh.jpg || fab fa-weixin
