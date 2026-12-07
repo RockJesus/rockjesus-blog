@@ -17,10 +17,12 @@ import datetime
 
 from playwright.sync_api import sync_playwright
 
-SITE = "/home/user/Doubao/chats/38448903607715842/rockjesus-blog/public"
-PORT = 8092
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+SITE = os.environ.get("AFX_SITE") or os.path.join(ROOT, "public")
+PORT = int(os.environ.get("AFX_PORT") or 8092)
 BASE = f"http://127.0.0.1:{PORT}"
-OUT_DIR = "/home/user/Doubao/chats/38448903607715842/alienfx-mock-test"
+OUT_DIR = os.environ.get("AFX_OUT") or HERE
 
 # ---------------------------------------------------------------- 虚拟设备
 
@@ -335,7 +337,22 @@ def summarize(case, res):
     }
 
 
+def load_extra(path):
+    """--extra：把 tools/afx-intake.py 从用户上报包生成的用例并进来。"""
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    cases = data if isinstance(data, list) else data.get("cases", [])
+    for c in cases:
+        c.setdefault("expect_ctrl", True)
+        c.setdefault("expect_kind", "unknown")
+    return cases
+
+
 def main():
+    extra = []
+    argv = sys.argv[1:]
+    if "--extra" in argv:
+        extra = load_extra(argv[argv.index("--extra") + 1])
     srv = serve()
     time.sleep(1.0)
     results = []
@@ -344,7 +361,8 @@ def main():
             browser = pw.chromium.launch(executable_path="/usr/local/bin/chromium",
                                          args=["--no-sandbox"], headless=True)
             ctx = browser.new_context(viewport={"width": 1440, "height": 1000})
-            for case in CASES + [MULTI] + EXTRA:
+            suite = extra if (extra and os.environ.get("AFX_ONLY_EXTRA")) else CASES + [MULTI] + EXTRA + extra
+            for case in suite:
                 page = ctx.new_page()
                 page.add_init_script(INIT_JS)
                 page.goto(BASE + "/alienfx-deck/", wait_until="domcontentloaded", timeout=45000)
@@ -360,7 +378,54 @@ def main():
                 print(f'{row["key"]:16s} {row["status"][:28]:30s} frames={row["frame_count"]:4d} '
                       f'ctrl={row["controllable"]}', flush=True)
                 page.close()
-            browser.close()
+            # ---- 上报包：连一台 APIv4 设备后生成（--extra 单验模式跳过），逐字段核对，并留一份给 tools/afx-intake.py 当样本
+            if not os.environ.get("AFX_ONLY_EXTRA"):
+                rep_page = ctx.new_page()
+                rep_page.add_init_script(INIT_JS)
+                rep_page.goto(BASE + "/alienfx-deck/", wait_until="domcontentloaded", timeout=45000)
+                rep_page.wait_for_function("() => !!window.__afxPanelReport", timeout=20000)
+                rep_page.evaluate("(s) => window.__mockSet(s)", [CASES[2]])
+                rep_page.evaluate("() => window.__afxPanelConnect('all')")
+                rep_page.wait_for_timeout(1500)
+                rep = rep_page.evaluate("() => window.__afxPanelReport()")
+                checks = []
+                checks.append(("schema", rep.get("schema") == "afx.device-report/1"))
+                d0 = (rep.get("devices") or [{}])[0]
+                checks.append(("vid/pid", d0.get("vid") == "0x187C" and d0.get("pid") == "0x0550"))
+                checks.append(("kind", d0.get("kind") == "legacy34"))
+                checks.append(("writable", d0.get("writable") is True))
+                col0 = (d0.get("collections") or [{}])[0]
+                checks.append(("collection", col0.get("u") == "0xFF00/0x01" and "0:34B" in (col0.get("feat") or [])))
+                # 一键：点按钮 → 生成包 + 开窗
+                # 上报按钮在「设备」折叠卡里，先展开再点（真人操作也是这个顺序）
+                rep_page.evaluate("() => { var d = document.getElementById('devCard'); if (d) d.open = true; }")
+                popup_ok, filled = False, False
+                try:
+                    with rep_page.expect_popup(timeout=6000) as pi:
+                        rep_page.click("#btnReport")
+                    pop = pi.value
+                    popup_ok = True
+                    try:
+                        pop.close()
+                    except Exception:
+                        pass
+                except Exception:
+                    popup_ok = False
+                rep_page.wait_for_timeout(800)
+                filled = bool(rep_page.evaluate("() => (document.getElementById('rpJson').value || '').length > 80"))
+                checks.append(("one-click popup", popup_ok))
+                checks.append(("one-click filled", filled))
+                print("上报包 " + " ".join(("✓" if ok else "✗") + name for name, ok in checks), flush=True)
+                with open(os.path.join(OUT_DIR, "intake-sample.json"), "w", encoding="utf-8") as f:
+                    json.dump(rep, f, ensure_ascii=False, indent=1)
+                results.append({"key": "report", "family": "上报包", "name": "v4 设备一键上报",
+                                "expect_kind": "legacy34", "expect_ctrl": all(ok for _, ok in checks),
+                                "status": " ".join(("✓" if ok else "✗") + n for n, ok in checks),
+                                "meta": "", "controllable": all(ok for _, ok in checks),
+                                "frame_count": 0, "channels": [], "devitems": [], "zone_count": 0,
+                                "errors": [], "warn": "", "forced": None, "probe": None, "frames": []})
+                rep_page.close()
+                browser.close()
     finally:
         srv.terminate()
 

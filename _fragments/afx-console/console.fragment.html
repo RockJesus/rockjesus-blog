@@ -392,6 +392,14 @@
   background:rgba(0,0,0,.42); font-size:10.6px; line-height:1.7; color:#9db0f2;
   white-space:pre-wrap; word-break:break-all; max-height:230px; overflow:auto}
 .afx-root .probe:empty{display:none}
+/* 上报包文本框：与 .probe 同一套底色，但可选中复制，长内容自己滚 */
+.afx-root .rpt{margin:11px 0 0; width:100%; height:168px; padding:10px 12px; border-radius:10px;
+  border:1px solid var(--line); background:rgba(0,0,0,.42); color:#9db0f2;
+  font-family:ui-monospace,Menlo,Consolas,monospace; font-size:10.6px; line-height:1.65;
+  resize:vertical; outline:none}
+.afx-root .rpt:focus{border-color:rgba(168,85,247,.55); box-shadow:0 0 0 2px rgba(168,85,247,.14)}
+.afx-root .rpt[hidden]{display:none}
+.afx-root .rprow{margin-top:11px; gap:8px; flex-wrap:wrap}
 .afx-root .prog{height:3px; border-radius:99px; background:rgba(255,255,255,.07); overflow:hidden;
   margin-top:10px; display:none}
 .afx-root .prog.on{display:block}
@@ -974,6 +982,19 @@ KEY 05</textarea>
           <button class="mini" id="btnScan" disabled>逐区扫描</button>
         </div>
         <pre class="probe" id="probeOut"></pre>
+
+        <!-- 设备上报：把 VID/PID + 完整描述符变成一份能直接贴进工单的 JSON，
+             新机型靠这一份就能判族、写用例、并进代码 -->
+        <div class="row rprow">
+          <button class="mini" id="btnReport">上报我的设备</button>
+          <span class="val" id="reportHint">一键生成描述符包并开好工单，粘一下就发出</span>
+        </div>
+        <textarea class="rpt" id="rpJson" hidden readonly spellcheck="false" aria-label="设备描述符上报包"></textarea>
+        <div class="row rprow" id="rpActs" hidden>
+          <button class="mini" id="btnRpCopy">复制 JSON</button>
+          <button class="mini" id="btnRpDl">下载 .json</button>
+          <button class="mini" id="btnRpGh">只开 GitHub</button>
+        </div>
         </div>
       </details>
 
