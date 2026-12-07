@@ -10,6 +10,7 @@ navigator.hid 换成一整套虚拟 HID 设备（描述符按真实设备族拼�
 """
 import json
 import os
+import urllib.parse
 import subprocess
 import sys
 import time
@@ -361,7 +362,10 @@ def main():
             browser = pw.chromium.launch(executable_path="/usr/local/bin/chromium",
                                          args=["--no-sandbox"], headless=True)
             ctx = browser.new_context(viewport={"width": 1440, "height": 1000})
-            suite = extra if (extra and os.environ.get("AFX_ONLY_EXTRA")) else CASES + [MULTI] + EXTRA + extra
+            if os.environ.get("AFX_ONLY_EXTRA"):
+                suite = extra or []
+            else:
+                suite = CASES + [MULTI] + EXTRA + extra
             for case in suite:
                 page = ctx.new_page()
                 page.add_init_script(INIT_JS)
@@ -396,15 +400,23 @@ def main():
                 checks.append(("writable", d0.get("writable") is True))
                 col0 = (d0.get("collections") or [{}])[0]
                 checks.append(("collection", col0.get("u") == "0xFF00/0x01" and "0:34B" in (col0.get("feat") or [])))
+                # 入口要常驻可见：不展开任何 details 也应能看到
+                vis = rep_page.evaluate("() => { var b = document.getElementById('btnReport'); if (!b) return false;"
+                                        "var r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0; }")
+                checks.append(("entry visible", bool(vis)))
                 # 一键：点按钮 → 生成包 + 开窗
-                # 上报按钮在「设备」折叠卡里，先展开再点（真人操作也是这个顺序）
-                rep_page.evaluate("() => { var d = document.getElementById('devCard'); if (d) d.open = true; }")
-                popup_ok, filled = False, False
+                popup_ok, filled, pop_url = False, False, ""
                 try:
                     with rep_page.expect_popup(timeout=6000) as pi:
                         rep_page.click("#btnReport")
                     pop = pi.value
                     popup_ok = True
+                    # 弹窗先落在 about:blank，包生成完才导航过去：最多等 5s 再读 URL
+                    try:
+                        pop.wait_for_url("**/AlienMAC/**", timeout=5000)
+                    except Exception:
+                        pass
+                    pop_url = pop.url
                     try:
                         pop.close()
                     except Exception:
@@ -414,6 +426,9 @@ def main():
                 rep_page.wait_for_timeout(800)
                 filled = bool(rep_page.evaluate("() => (document.getElementById('rpJson').value || '').length > 80"))
                 checks.append(("one-click popup", popup_ok))
+                # 未登录 GitHub 时会被重定向成 /login?return_to=<编码后的工单地址>，解码后再判
+                checks.append(("repo AlienMAC",
+                               "github.com/RockJesus/AlienMAC/issues/new" in urllib.parse.unquote(pop_url or "")))
                 checks.append(("one-click filled", filled))
                 print("上报包 " + " ".join(("✓" if ok else "✗") + name for name, ok in checks), flush=True)
                 with open(os.path.join(OUT_DIR, "intake-sample.json"), "w", encoding="utf-8") as f:
