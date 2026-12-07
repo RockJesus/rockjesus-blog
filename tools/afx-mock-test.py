@@ -1,0 +1,374 @@
+"""AlienFX 全机型 / 全外设 Mock 测试
+
+做法：用 Playwright 打开本地构建的 /alienfx-deck/ 页面，在页面脚本之前把
+navigator.hid 换成一整套虚拟 HID 设备（描述符按真实设备族拼），然后走控制台
+自己的「连接 → 识别 → 下发」链路，把 sendReport / sendFeatureReport 的字节
+全部抓下来，逐族核对帧结构。
+
+它验证的是：描述符识别、可写判定、帧生成与路由。
+它不能验证：真实硬件是否接受这些帧（没有对应机器）。
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+import datetime
+
+from playwright.sync_api import sync_playwright
+
+SITE = "/home/user/Doubao/chats/38448903607715842/rockjesus-blog/public"
+PORT = 8092
+BASE = f"http://127.0.0.1:{PORT}"
+OUT_DIR = "/home/user/Doubao/chats/38448903607715842/alienfx-mock-test"
+
+# ---------------------------------------------------------------- 虚拟设备
+
+def out(rid, n):
+    return {"reportId": rid, "items": [{"reportSize": 8, "reportCount": n}]}
+
+
+def feat(rid, n):
+    return {"reportId": rid, "items": [{"reportSize": 8, "reportCount": n}]}
+
+
+def inp(rid, n):
+    return {"reportId": rid, "items": [{"reportSize": 8, "reportCount": n}]}
+
+
+def col(page, usage, outs=None, feats=None, ins=None):
+    c = {"usagePage": page >> 8, "usage": page & 0xFF}
+    c["outputReports"] = outs or []
+    c["featureReports"] = feats or []
+    c["inputReports"] = ins or []
+    return c
+
+
+# usage 用 (page<<8|usage) 表达；这里直接用 page 0x0001/0x000c/0xff00 等
+def coll(usage_page, usage, outs=None, feats=None, ins=None):
+    return {"usagePage": usage_page, "usage": usage,
+            "outputReports": outs or [], "featureReports": feats or [], "inputReports": ins or []}
+
+
+CHALLENGE = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88,
+             0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0x0f, 0x00]
+
+CASES = [
+    # 族, 展示名, VID, PID, 描述符集合, 说明
+    {"key": "v3-17r4", "family": "APIv3 · 12B", "name": "Alienware 17 R4", "vid": 0x187C, "pid": 0x0530,
+     "cols": [coll(0xFF00, 0x0001, outs=[out(0x02, 11)], ins=[inp(0x01, 11)])],
+     "expect_kind": "builtin", "expect_ctrl": True, "note": "实机验证过"},
+
+    {"key": "v2-9b", "family": "APIv2 · 9B", "name": "Alienware 13 R2（模拟 9B 输出）", "vid": 0x187C, "pid": 0x0521,
+     "cols": [coll(0xFF00, 0x0001, outs=[out(0x02, 8)])],
+     "expect_kind": "v2", "expect_ctrl": True, "note": "M11x/M14x/M15x/13R2/15R2/17R3 同族"},
+
+    {"key": "v4-34b-g", "family": "APIv4 · 34B", "name": "Dell G 系列 LED 控制器", "vid": 0x187C, "pid": 0x0550,
+     "cols": [coll(0xFF00, 0x0001, feats=[feat(0x00, 33)], outs=[out(0x00, 33)])],
+     "expect_kind": "legacy34", "expect_ctrl": True, "note": "m15/m17/Aurora R10+/Dell G 同族"},
+
+    {"key": "v4-34b-m15", "family": "APIv4 · 34B", "name": "Alienware m15（模拟 34B Feature）", "vid": 0x187C, "pid": 0x0A70,
+     "cols": [coll(0xFF00, 0x0001, feats=[feat(0x00, 33)])],
+     "expect_kind": "legacy34", "expect_ctrl": True, "note": "34B Feature 通道"},
+
+    {"key": "v5-64b", "family": "APIv5 · 64B Feature", "name": "Darfon 逐键 RGB 键盘", "vid": 0x0D62, "pid": 0x2100,
+     "cols": [coll(0xFF00, 0x0001, feats=[feat(0xCC, 63)])],
+     "expect_kind": "v5", "expect_ctrl": True, "note": "报告 ID 0xCC"},
+
+    {"key": "v6-65b", "family": "APIv6 · 65B", "name": "Microchip 显示器控制器（AW3420DW 族）", "vid": 0x0424, "pid": 0x2740,
+     "cols": [coll(0xFF00, 0x0001, outs=[out(0x00, 64)])],
+     "expect_kind": "v6", "expect_ctrl": True, "note": "187C 65B / Microchip"},
+
+    {"key": "v7-65b", "family": "APIv7 · 65B", "name": "AW610M 鼠标（Primax）", "vid": 0x0461, "pid": 0x4E20,
+     "cols": [coll(0xFF00, 0x0001, outs=[out(0x00, 64)])],
+     "expect_kind": "v7", "expect_ctrl": True, "note": "Primax VID 0461"},
+
+    {"key": "v8-aw510k", "family": "APIv8 · 65B", "name": "Alienware AW510K 键盘", "vid": 0x04F2, "pid": 0x1830,
+     "cols": [coll(0x000C, 0x0001, outs=[out(0x00, 64)])],
+     "expect_kind": "peri65", "expect_ctrl": True, "note": "Chicony VID 04F2"},
+
+    {"key": "v8-aw410k", "family": "APIv8 · 65B", "name": "Alienware AW410K 键盘", "vid": 0x04F2, "pid": 0x1968,
+     "cols": [coll(0x000C, 0x0001, outs=[out(0x00, 64)])],
+     "expect_kind": "peri65", "expect_ctrl": True, "note": "同一族另一型号"},
+
+    {"key": "v9-aw3423dwf", "family": "APIv9 · 192B", "name": "Alienware AW3423DWF 显示器", "vid": 0x187C, "pid": 0x100E,
+     "cols": [coll(0xFF00, 0x0001, outs=[out(0x00, 192)], ins=[inp(0x00, 192)])],
+     "expect_kind": "monitor", "expect_ctrl": True, "note": "登录握手 + 三区上色",
+     "challenge": CHALLENGE},
+
+    {"key": "mouse-aw558", "family": "AW558 · 0x5A", "name": "Alienware AW558 鼠标", "vid": 0x04CA, "pid": 0x00A5,
+     "cols": [coll(0x000C, 0x0001, outs=[out(0x00, 8)])],
+     "expect_kind": "mouse5a", "expect_ctrl": True, "note": "实机验证过，描述符只报 9B"},
+
+    {"key": "unknown", "family": "未识别", "name": "未知 Alienware HID（32B 输出）", "vid": 0x1234, "pid": 0x5678,
+     "cols": [coll(0xFF00, 0x0001, outs=[out(0x00, 31)])],
+     "expect_kind": "unknown", "expect_ctrl": False, "note": "应落到试控台"},
+]
+
+# AW558 多接口：同一只鼠标枚举成 3 条，只有 000C/01 可写
+MULTI = {
+    "key": "mouse-multi", "family": "AW558 · 多接口", "name": "Alienware AW558（3 条接口）",
+    "expect_kind": "mouse5a", "expect_ctrl": True, "note": "pickBest 应选 000C/01",
+    "multi": [
+        {"vid": 0x04CA, "pid": 0x00A5, "name": "AW558 鼠标", "cols": [coll(0x0001, 0x0002, ins=[inp(0x00, 8)])]},
+        {"vid": 0x04CA, "pid": 0x00A5, "name": "AW558 键盘", "cols": [coll(0x0001, 0x0006, ins=[inp(0x00, 8)])]},
+        {"vid": 0x04CA, "pid": 0x00A5, "name": "AW558 灯控", "cols": [coll(0x000C, 0x0001, outs=[out(0x00, 8)])]},
+    ],
+}
+
+EXTRA = [
+    # 枚举过滤器：按「连接设备」的 vendor 过滤链路，看哪些族能被选择框带出来
+    {"key": "vendor-v3", "family": "过滤器 · 187C", "name": "17 R4（vendor 过滤）", "vid": 0x187C, "pid": 0x0530,
+     "cols": [coll(0xFF00, 0x0001, outs=[out(0x02, 11)], ins=[inp(0x01, 11)])],
+     "expect_kind": "builtin", "expect_ctrl": True, "note": "", "mode": "vendor"},
+    {"key": "vendor-v6", "family": "过滤器 · 0424", "name": "Microchip 65B（vendor 过滤）", "vid": 0x0424, "pid": 0x2740,
+     "cols": [coll(0xFF00, 0x0001, outs=[out(0x00, 64)])],
+     "expect_kind": "v6", "expect_ctrl": True, "note": "", "mode": "vendor"},
+    {"key": "vendor-v7", "family": "过滤器 · 0461", "name": "Primax 65B（vendor 过滤）", "vid": 0x0461, "pid": 0x4E20,
+     "cols": [coll(0xFF00, 0x0001, outs=[out(0x00, 64)])],
+     "expect_kind": "v7", "expect_ctrl": True, "note": "", "mode": "vendor"},
+    {"key": "vendor-unknown", "family": "过滤器 · 未知 VID", "name": "未知 HID（vendor 过滤）", "vid": 0x1234, "pid": 0x5678,
+     "cols": [coll(0xFF00, 0x0001, outs=[out(0x00, 31)])],
+     "expect_kind": "unknown", "expect_ctrl": False, "note": "应被过滤器挡掉", "mode": "vendor"},
+    # 手动指定协议族：只读接口换族后是否重新判定可写
+    {"key": "force-v2", "family": "试控台 · 指定族", "name": "未知 32B → 手动指定 APIv2", "vid": 0x187C, "pid": 0x0B0B,
+     "cols": [coll(0xFF00, 0x0001, outs=[out(0x02, 31)])],
+     "expect_kind": "unknown", "expect_ctrl": False, "note": "", "force": "v2"},
+    # 试控台手工下发（未识别设备唯一出路）
+    {"key": "probe-unknown", "family": "试控台 · 手发帧", "name": "未知 HID → 手工发 7B 帧", "vid": 0x1234, "pid": 0x5678,
+     "cols": [coll(0xFF00, 0x0001, outs=[out(0x00, 31)])],
+     "expect_kind": "unknown", "expect_ctrl": False, "note": "",
+     "probe": "07 5A 03 01 00 F0 F0"},
+    # 显示器不靠 PID：任何 187C + 192B 输出都应认成显示器族（覆盖 AW2521H/AW2721D/AW3821DW 等）
+    {"key": "mon-generic", "family": "APIv9 · 非档案 PID", "name": "187C 192B 显示器（AW2721D 类）", "vid": 0x187C, "pid": 0x0A50,
+     "cols": [coll(0xFF00, 0x0001, outs=[out(0x00, 192)], ins=[inp(0x00, 192)])],
+     "expect_kind": "monitor", "expect_ctrl": True, "note": "档案外 PID 走长度识别", "challenge": CHALLENGE},
+    # 187C 65B：长度识别到 v6
+    {"key": "v6-187c", "family": "APIv6 · 非档案 PID", "name": "187C 65B 中断口（型号未知）", "vid": 0x187C, "pid": 0x0C0C,
+     "cols": [coll(0xFF00, 0x0001, outs=[out(0x00, 64)])],
+     "expect_kind": "v6", "expect_ctrl": True, "note": ""},
+    # macOS 上键盘集合打不开：多接口里一条 open 失败，应仍落到可写的 0xFF00
+    {"key": "laptop-multi", "family": "多接口 · 一条打不开", "name": "17 R4（键盘集合 open 失败）", "vid": 0x187C, "pid": 0x0530,
+     "expect_kind": "builtin", "expect_ctrl": True, "note": "open 失败要能跳过",
+     "multi": [
+         {"vid": 0x187C, "pid": 0x0530, "name": "17 R4 键盘", "failOpen": True,
+          "cols": [coll(0x0001, 0x0006, ins=[inp(0x00, 8)])]},
+         {"vid": 0x187C, "pid": 0x0530, "name": "17 R4 灯控",
+          "cols": [coll(0xFF00, 0x0001, outs=[out(0x02, 11)], ins=[inp(0x01, 11)])]},
+     ]},
+]
+
+INIT_JS = r"""(function () {
+  window.__mock = { frames: [], devices: [], source: '' };
+
+  function toBytes(data) {
+    if (data instanceof Uint8Array) return Array.from(data);
+    if (data && data.buffer) return Array.from(new Uint8Array(data.buffer, data.byteOffset || 0, data.byteLength));
+    return Array.from(data || []);
+  }
+
+  function mkDev(spec) {
+    var listeners = { inputreport: [] };
+    var dev = {
+      vendorId: spec.vid,
+      productId: spec.pid,
+      productName: spec.name,
+      collections: spec.cols,
+      opened: false,
+      __spec: spec,
+      open: function () {
+        if (spec.failOpen) return Promise.reject(new Error('Failed to open the device.'));
+        dev.opened = true;
+        return Promise.resolve();
+      },
+      close: function () { dev.opened = false; return Promise.resolve(); },
+      sendReport: function (rid, data) {
+        var b = toBytes(data);
+        window.__mock.frames.push({ dev: spec.name, ch: 'out', rid: rid, bytes: b });
+        if (spec.challenge && b[0] === 0x40 && b[1] === 0xe1 && b[2] === 0x01) {
+          var resp = spec.challenge;
+          setTimeout(function () {
+            var dv = new DataView(new Uint8Array(resp).buffer);
+            listeners.inputreport.slice().forEach(function (fn) {
+              try { fn({ reportId: 0, data: dv }); } catch (e) {}
+            });
+          }, 6);
+        }
+        return Promise.resolve();
+      },
+      sendFeatureReport: function (rid, data) {
+        var b = toBytes(data);
+        window.__mock.frames.push({ dev: spec.name, ch: 'feat', rid: rid, bytes: b });
+        return Promise.resolve();
+      },
+      receiveFeatureReport: function (rid) {
+        if (spec.featureReply) return Promise.resolve(new DataView(new Uint8Array(spec.featureReply).buffer));
+        return Promise.reject(new Error('feature report not supported'));
+      },
+      addEventListener: function (t, fn) {
+        (listeners[t] = listeners[t] || []).push(fn);
+      },
+      removeEventListener: function (t, fn) {
+        var a = listeners[t] || [];
+        var i = a.indexOf(fn);
+        if (i >= 0) a.splice(i, 1);
+      }
+    };
+    return dev;
+  }
+
+  window.__mockSet = function (specs) {
+    window.__mock.devices = specs.map(mkDev);
+    window.__mock.frames.length = 0;
+    return window.__mock.devices.length;
+  };
+  window.__mockFrames = function () { return window.__mock.frames; };
+
+  function matches(dev, f) {
+    if (f.vendorId !== undefined && dev.vendorId !== f.vendorId) return false;
+    if (f.productId !== undefined && dev.productId !== f.productId) return false;
+    if (f.usagePage !== undefined) {
+      var ok = false;
+      (dev.collections || []).forEach(function (c) {
+        if (c.usagePage === f.usagePage && (f.usage === undefined || c.usage === f.usage)) ok = true;
+      });
+      if (!ok) return false;
+    }
+    return true;
+  }
+
+  var hid = {
+    getDevices: function () { return Promise.resolve(window.__mock.devices.slice()); },
+    requestDevice: function (opts) {
+      var fs = (opts && opts.filters) || [];
+      if (!fs.length) return Promise.resolve(window.__mock.devices.slice());
+      var picked = window.__mock.devices.filter(function (d) {
+        return fs.some(function (f) { return matches(d, f); });
+      });
+      return Promise.resolve(picked);
+    },
+    addEventListener: function () {},
+    removeEventListener: function () {}
+  };
+  try {
+    Object.defineProperty(navigator, 'hid', { get: function () { return hid; }, configurable: true });
+  } catch (e) { navigator.hid = hid; }
+})();
+"""
+
+
+def serve():
+    return subprocess.Popen(
+        [sys.executable, "-m", "http.server", str(PORT), "--directory", SITE],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def run_case(page, case):
+    specs = case.get("multi") or [case]
+    page.evaluate("(s) => window.__mockSet(s)", specs)
+    page.evaluate("(m) => window.__afxPanelConnect(m)", case.get("mode", "all"))
+    # 等状态栏从「未连接」变为结果；builtin 要重放 134 帧初始化
+    try:
+        page.wait_for_function(
+            "() => { var t=document.getElementById('statusText'); return t && t.textContent && "
+            "t.textContent.indexOf('未连接')<0 && t.textContent.indexOf('connecting')<0; }",
+            timeout=20000)
+    except Exception:
+        pass
+    page.wait_for_timeout(2500 if case["expect_kind"] == "builtin" else 1200)
+
+    forced = None
+    if case.get("force"):
+        page.evaluate("""(v) => {
+          const s = document.getElementById('tryForce');
+          s.value = v; s.dispatchEvent(new Event('change'));
+        }""", case["force"])
+        page.wait_for_timeout(1500)
+        forced = page.evaluate("() => document.getElementById('statusText').textContent.trim()")
+
+    probe = None
+    if case.get("probe"):
+        page.evaluate("""(hex) => {
+          document.getElementById('tryHex').value = hex;
+          document.getElementById('tryChannel').value = 'output';
+          document.getElementById('trySend').click();
+        }""", case["probe"])
+        page.wait_for_timeout(1200)
+        probe = page.evaluate("() => document.getElementById('tryOut').textContent.trim()")
+
+    res = page.evaluate("""() => {
+      const txt = (id) => { const e = document.getElementById(id); return e ? e.textContent.trim() : ''; };
+      const items = Array.from(document.querySelectorAll('#devList .devitem')).map(x => x.innerText.replace(/\\s+/g,' ').trim());
+      const toasts = Array.from(document.querySelectorAll('#log .err')).slice(-3).map(x => x.textContent.trim());
+      return {
+        status: txt('statusText'), meta: txt('deviceMeta'), probe: txt('probeOut'),
+        devitems: items, errors: toasts,
+        zoneTitle: txt('zoneTitle'), zoneCount: document.querySelectorAll('#zones .zchip').length,
+        frames: window.__mockFrames(),
+        warn: (document.getElementById('warnTip') || {}).innerText || '',
+        forcedStatus: null, probeOut: null
+      };
+    }""")
+    res["forcedStatus"] = forced
+    res["probeOut"] = probe
+    return res
+
+
+def summarize(case, res):
+    fam_frames = res["frames"]
+    kinds = [ln for ln in res["devitems"]]
+    ctrl = res["status"].startswith("就绪") or "已下发" in res["status"]
+    return {
+        "key": case["key"], "family": case["family"], "name": case["name"],
+        "expect_kind": case["expect_kind"], "expect_ctrl": case["expect_ctrl"],
+        "status": res["status"], "meta": res["meta"],
+        "controllable": ctrl,
+        "frame_count": len(fam_frames),
+        "channels": sorted({f["ch"] for f in fam_frames}),
+        "devitems": kinds,
+        "zone_count": res["zoneCount"],
+        "errors": res["errors"],
+        "warn": (res["warn"] or "")[:160],
+        "forced": res.get("forcedStatus"),
+        "probe": res.get("probeOut"),
+        "frames": fam_frames,
+    }
+
+
+def main():
+    srv = serve()
+    time.sleep(1.0)
+    results = []
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path="/usr/local/bin/chromium",
+                                         args=["--no-sandbox"], headless=True)
+            ctx = browser.new_context(viewport={"width": 1440, "height": 1000})
+            for case in CASES + [MULTI] + EXTRA:
+                page = ctx.new_page()
+                page.add_init_script(INIT_JS)
+                page.goto(BASE + "/alienfx-deck/", wait_until="domcontentloaded", timeout=45000)
+                page.wait_for_function("() => !!window.__afxPanelConnect", timeout=20000)
+                page.wait_for_timeout(400)
+                try:
+                    res = run_case(page, case)
+                except Exception as e:
+                    res = {"status": "异常: " + str(e)[:120], "meta": "", "devitems": [], "errors": [str(e)[:200]],
+                           "zoneCount": 0, "frames": [], "warn": "", "probe": ""}
+                row = summarize(case, res)
+                results.append(row)
+                print(f'{row["key"]:16s} {row["status"][:28]:30s} frames={row["frame_count"]:4d} '
+                      f'ctrl={row["controllable"]}', flush=True)
+                page.close()
+            browser.close()
+    finally:
+        srv.terminate()
+
+    with open(os.path.join(OUT_DIR, "raw_results.json"), "w", encoding="utf-8") as f:
+        json.dump({"at": datetime.datetime.now().isoformat(timespec="seconds"),
+                   "results": results}, f, ensure_ascii=False, indent=1)
+    print("写入 raw_results.json")
+
+
+if __name__ == "__main__":
+    main()
