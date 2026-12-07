@@ -463,6 +463,29 @@ def main():
                 sb.click("#rjAqPresets button")
                 sb.wait_for_timeout(1200)
                 s_checks.append(("click sends", sb.evaluate("() => window.__mockFrames().length") > before))
+                # 卡片 → 面板：点「渐变」= AWCC EffectID 1，面板那枚胶囊必须跟着亮
+                s_checks.append(("card→panel effect", sb.evaluate(
+                    "() => { var b = document.querySelector('#awEffects button[data-eff=\"1\"]');"
+                    " return !!b && b.getAttribute('aria-pressed') === 'true' }")))
+                # 面板 → 卡片：面板点「官方蓝」(EffectID 19)，卡片该高亮「原厂」且头部报「原厂」
+                sb.click('#awEffects button[data-eff="19"]')
+                sb.wait_for_timeout(500)
+                s_checks.append(("panel→card effect", sb.evaluate(
+                    "() => { var b = document.querySelector('#rjAqPresets button[data-fx=\"blue\"]');"
+                    " var on = b && b.classList.contains('is-on');"
+                    " var nm = document.getElementById('rjAqFxName').textContent;"
+                    " return on && nm === '原厂' }")))
+                # 亮度双向：面板拖到 55 → 卡片 55；卡片拖到 80 → 面板 80
+                sb.evaluate("() => { var e = document.getElementById('brightness');"
+                            " e.value = '55'; e.dispatchEvent(new Event('input', {bubbles: true})); }")
+                sb.wait_for_timeout(300)
+                s_checks.append(("panel→card bright", sb.evaluate(
+                    "() => document.getElementById('rjAqBri').value === '55'")))
+                sb.evaluate("() => { var e = document.getElementById('rjAqBri');"
+                            " e.value = '80'; e.dispatchEvent(new Event('input', {bubbles: true})); }")
+                sb.wait_for_timeout(500)
+                s_checks.append(("card→panel bright", sb.evaluate(
+                    "() => document.getElementById('brightness').value === '80'")))
                 print("侧栏卡片 " + " ".join(("✓" if ok else "✗") + n for n, ok in s_checks), flush=True)
                 results.append({"key": "sidecard", "family": "侧栏卡片", "name": "连上后给键",
                                 "expect_kind": "mouse5a", "expect_ctrl": all(ok for _, ok in s_checks),
@@ -472,6 +495,47 @@ def main():
                                 "channels": [], "devitems": [], "zone_count": 0,
                                 "errors": [], "warn": "", "forced": None, "probe": None, "frames": []})
                 sb.close()
+
+                # ---- 同步 · 键盘档：卡片「心跳」↔ 面板 heartbeat / cyber
+                k4 = next(c for c in CASES if c["key"] == "v3-17r4")
+                s4 = ctx.new_page()
+                s4.add_init_script(INIT_JS)
+                s4.goto(BASE + "/alienfx-deck/", wait_until="domcontentloaded", timeout=45000)
+                s4.wait_for_function("() => !!document.getElementById('rj-afx-quick') && !!window.__afxPanelConnect", timeout=20000)
+                s4.evaluate("(s) => window.__mockSet(s)", [k4])
+                s4.evaluate("() => window.__afxPanelConnect('all')")
+                s4.wait_for_function("() => document.getElementById('rj-afx-quick').getAttribute('data-state') === 'ready'", timeout=20000)
+                s4.wait_for_timeout(500)
+                q_checks = []
+                s4.click('#rjAqPresets button[data-fx="heart"]')
+                s4.wait_for_timeout(1200)
+                q_checks.append(("card→panel mode", s4.evaluate(
+                    "() => { var b = document.querySelector('#modes button[data-mode=\"heartbeat\"]');"
+                    " return !!b && b.getAttribute('aria-pressed') === 'true' }")))
+                s4.click('#modes button[data-mode="cyber"]')
+                s4.wait_for_timeout(400)
+                q_checks.append(("panel→card mode", s4.evaluate(
+                    "() => { var b = document.querySelector('#rjAqPresets button[data-fx=\"cyber\"]');"
+                    " var nm = document.getElementById('rjAqFxName').textContent;"
+                    " return !!b && b.classList.contains('is-on') && nm === '赛博' }")))
+                # 面板还在「赛博」时卡片点「双区」：面板要跟着换成双区那 11 色（mode 记作 static）
+                s4.click('#rjAqPresets button[data-fx="duo"]')
+                s4.wait_for_timeout(1200)
+                q_checks.append(("duo cols mirrored", s4.evaluate(
+                    "() => { var st = window.__afxPanelState();"
+                    " if (!st.cols || st.cols.length !== 11) return false;"
+                    " var a = st.cols[0].toUpperCase(), b = st.cols[10].toUpperCase();"
+                    " return a !== b && document.querySelector('#modes button[data-mode=\"static\"]')"
+                    "   .getAttribute('aria-pressed') === 'true' }")))
+                print("同步 ⇄ 面板  " + " ".join(("✓" if ok else "✗") + n for n, ok in q_checks), flush=True)
+                results.append({"key": "sync", "family": "面板同步", "name": "双向实时同步",
+                                "expect_kind": "builtin", "expect_ctrl": all(ok for _, ok in q_checks),
+                                "status": " ".join(("✓" if ok else "✗") + n for n, ok in q_checks),
+                                "meta": "", "controllable": all(ok for _, ok in q_checks),
+                                "frame_count": s4.evaluate("() => window.__mockFrames().length"),
+                                "channels": [], "devitems": [], "zone_count": 0,
+                                "errors": [], "warn": "", "forced": None, "probe": None, "frames": []})
+                s4.close()
                 browser.close()
     finally:
         srv.terminate()
