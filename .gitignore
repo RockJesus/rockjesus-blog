@@ -17,3 +17,4 @@ hatest_tmp/
 # 虚拟 HID 回归产物
 tools/raw_results.json
 tools/intake-sample.json
+__pycache__/
