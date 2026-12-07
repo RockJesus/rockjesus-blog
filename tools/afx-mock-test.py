@@ -413,7 +413,7 @@ def main():
                     popup_ok = True
                     # 弹窗先落在 about:blank，包生成完才导航过去：最多等 5s 再读 URL
                     try:
-                        pop.wait_for_url("**/AlienMAC/**", timeout=5000)
+                        pop.wait_for_url("**/rockjesus-blog/**", timeout=5000)
                     except Exception:
                         pass
                     pop_url = pop.url
@@ -427,8 +427,8 @@ def main():
                 filled = bool(rep_page.evaluate("() => (document.getElementById('rpJson').value || '').length > 80"))
                 checks.append(("one-click popup", popup_ok))
                 # 未登录 GitHub 时会被重定向成 /login?return_to=<编码后的工单地址>，解码后再判
-                checks.append(("repo AlienMAC",
-                               "github.com/RockJesus/AlienMAC/issues/new" in urllib.parse.unquote(pop_url or "")))
+                checks.append(("repo blog",
+                               "github.com/RockJesus/rockjesus-blog/issues/new" in urllib.parse.unquote(pop_url or "")))
                 checks.append(("one-click filled", filled))
                 print("上报包 " + " ".join(("✓" if ok else "✗") + name for name, ok in checks), flush=True)
                 with open(os.path.join(OUT_DIR, "intake-sample.json"), "w", encoding="utf-8") as f:
@@ -440,6 +440,38 @@ def main():
                                 "frame_count": 0, "channels": [], "devitems": [], "zone_count": 0,
                                 "errors": [], "warn": "", "forced": None, "probe": None, "frames": []})
                 rep_page.close()
+
+                # ---- 侧栏卡片：灯控台页连上设备后，卡片必须给出可点的键
+                sb = ctx.new_page()
+                sb.add_init_script(INIT_JS)
+                sb.goto(BASE + "/alienfx-deck/", wait_until="domcontentloaded", timeout=45000)
+                sb.wait_for_function("() => !!document.getElementById('rj-afx-quick') && !!window.__afxPanelConnect", timeout=20000)
+                s_checks = []
+                s_checks.append(("hidden before", sb.evaluate(
+                    "() => getComputedStyle(document.getElementById('rjAqPresets')).display === 'none'")))
+                aw_case = next(c for c in CASES if c["key"] == "mouse-aw558")
+                sb.evaluate("(s) => window.__mockSet(s)", [aw_case])
+                sb.evaluate("() => window.__afxPanelConnect('all')")
+                sb.wait_for_function("() => document.getElementById('rj-afx-quick').getAttribute('data-state') === 'ready'", timeout=20000)
+                sb.wait_for_timeout(500)
+                s_checks.append(("grid after", sb.evaluate(
+                    "() => getComputedStyle(document.getElementById('rjAqPresets')).display === 'grid'"
+                    " && document.querySelectorAll('#rjAqPresets button').length >= 6")))
+                s_checks.append(("bri visible", sb.evaluate(
+                    "() => { var r = document.getElementById('rjAqBri').getBoundingClientRect(); return r.height > 0 }")))
+                before = sb.evaluate("() => window.__mockFrames().length")
+                sb.click("#rjAqPresets button")
+                sb.wait_for_timeout(1200)
+                s_checks.append(("click sends", sb.evaluate("() => window.__mockFrames().length") > before))
+                print("侧栏卡片 " + " ".join(("✓" if ok else "✗") + n for n, ok in s_checks), flush=True)
+                results.append({"key": "sidecard", "family": "侧栏卡片", "name": "连上后给键",
+                                "expect_kind": "mouse5a", "expect_ctrl": all(ok for _, ok in s_checks),
+                                "status": " ".join(("✓" if ok else "✗") + n for n, ok in s_checks),
+                                "meta": "", "controllable": all(ok for _, ok in s_checks),
+                                "frame_count": sb.evaluate("() => window.__mockFrames().length"),
+                                "channels": [], "devitems": [], "zone_count": 0,
+                                "errors": [], "warn": "", "forced": None, "probe": None, "frames": []})
+                sb.close()
                 browser.close()
     finally:
         srv.terminate()

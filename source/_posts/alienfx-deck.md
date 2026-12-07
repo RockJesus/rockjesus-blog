@@ -60,7 +60,7 @@ sticky: 3
 不用截图、不用手抄 PID。控制台状态栏下面常驻一个 **「上报我的设备」**：
 
 1. 先点「连接 Alienware 设备」授权一次（只授权你自己的那台）
-2. 点「上报我的设备」——页面会把 VID/PID、每个接口的 usage 和三类报告的总长度打成一段 JSON，自动复制、并在 [AlienMAC 仓库](https://github.com/RockJesus/AlienMAC/issues/new?template=device-report.yml) 开好一份工单，正文已经填好，你只需补一句现象然后提交
+2. 点「上报我的设备」——页面会把 VID/PID、每个接口的 usage 和三类报告的总长度打成一段 JSON，自动复制、并在 [仓库工单](https://github.com/RockJesus/rockjesus-blog/issues/new?template=device-report.yml) 开好一份工单，正文已经填好，你只需补一句现象然后提交
 3. 弹窗被拦的话，下面会露出同样的 JSON，点「下载 .json」发我也一样
 
 这段 JSON 只有描述符和浏览器型号，**不含序列号、UUID、位置或任何个人数据**；解析脚本就在仓库 `tools/afx-intake.py`，谁都能看它到底读了什么。拿到之后这边做三件事：按长度判族 → 确定该不该补档 → 用同一份描述符生成虚拟设备跑一遍回归，确认这一族真的能下发，再决定要不要动帧格式。
