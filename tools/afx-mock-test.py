@@ -400,7 +400,9 @@ def main():
                 checks.append(("writable", d0.get("writable") is True))
                 col0 = (d0.get("collections") or [{}])[0]
                 checks.append(("collection", col0.get("u") == "0xFF00/0x01" and "0:34B" in (col0.get("feat") or [])))
-                # 入口要常驻可见：不展开任何 details 也应能看到
+                # 上报入口在控制台页的控制坞里；本 context 的 afxPane 可能停在上个用例的页，先切回来
+                rep_page.click("#tabCtrl")
+                rep_page.wait_for_timeout(300)
                 vis = rep_page.evaluate("() => { var b = document.getElementById('btnReport'); if (!b) return false;"
                                         "var r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0; }")
                 checks.append(("entry visible", bool(vis)))
