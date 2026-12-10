@@ -470,9 +470,7 @@ def main():
                     "() => { var b = document.querySelector('#awEffects button[data-eff=\"1\"]');"
                     " return !!b && b.getAttribute('aria-pressed') === 'true' }")))
                 # 面板 → 卡片：面板点「官方蓝」(EffectID 19)，卡片该高亮「原厂」且头部报「原厂」
-                # 面板分页后 AW558 卡在灯区页，点它之前先切页
-                sb.click("#tabZones")
-                sb.wait_for_timeout(400)
+                # AW558 控制项就在控制台页，不用切页
                 sb.click('#awEffects button[data-eff="19"]')
                 sb.wait_for_timeout(500)
                 s_checks.append(("panel→card effect", sb.evaluate(
