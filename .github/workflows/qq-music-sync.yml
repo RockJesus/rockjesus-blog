@@ -8,6 +8,12 @@ on:
     # 改成每 6 小时一次：单次延迟/失败都还有 3 次余量，FAST 模式一次约 6 分钟，成本可接受。
     - cron: '0 */6 * * *'
   workflow_dispatch: {}
+  # 修改同步脚本或工作流后立即验证；歌单提交不触发，避免重复执行。
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/qq-music-sync.yml'
+      - 'tools/sync_qq_music*.py'
 
 # 唯一生产源。原「Refresh Music Playlist」那条从素材仓（RockJesus/rockjesus）
 # 抄歌单的链路已于 2026-12-02 删除：实测素材仓 music/playlist.json 的 20 首抽样
