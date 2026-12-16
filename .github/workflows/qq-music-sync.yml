@@ -36,19 +36,29 @@ jobs:
           python-version: '3.11'
 
       # 主通道：经 Meting 大陆中转生成 vkey。
-      # runner 在海外机房，直接调 u.y.qq.com 只拿得到 128/3069 首（版权按地区
-      # 授权），而大陆出口能拿 910 首；中转服务在大陆生成 vkey 再 302 给真实
-      # 直链，因此 Actions 只采集、不受自身出口 IP 影响。
+      # runner 在海外机房，直接调 u.y.qq.com 只拿得到约 128/3077 首（版权按地区
+      # 授权），远低于现有 728 首，会被脚本的「不劣于现有」守卫拦下。
+      # 因此境外直连不是有效回退：中转短暂超时时应重试主通道，而不是必然失败。
+      # 每轮最多 3 次，失败时保留旧文件，下一轮 6 小时后继续重试。
       - name: Fetch QQ playlist vkeys (mainland relay)
         id: relay
-        continue-on-error: true
-        run: python tools/sync_qq_music_meting.py source/data/playlist.json
-
-      # 回退通道：中转实例不可用时退回直连（海外出口只能拿到约 128 首，
-      # 会被脚本的「不劣于现有」守卫拦下，因此不会把线上降级）。
-      - name: Fallback direct fetch
-        if: steps.relay.outcome == 'failure'
-        run: python tools/sync_qq_music.py source/data/playlist.json
+        shell: bash
+        run: |
+          set -u
+          for attempt in 1 2 3; do
+            echo "Mainland relay attempt ${attempt}/3"
+            if python tools/sync_qq_music_meting.py source/data/playlist.json; then
+              echo "succeeded=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Relay failed; retrying in 60 seconds"
+              sleep 60
+            fi
+          done
+          echo "succeeded=false" >> "$GITHUB_OUTPUT"
+          echo "::error::大陆中转连续 3 次失败，保留上一版歌单，等待下一轮定时刷新"
+          exit 1
 
       - name: Commit if changed
         id: commit
