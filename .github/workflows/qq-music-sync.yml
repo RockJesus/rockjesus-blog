@@ -27,6 +27,8 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    outputs:
+      relay_succeeded: ${{ steps.relay.outputs.succeeded }}
     concurrency:
       group: qq-music-sync
       cancel-in-progress: true
@@ -63,7 +65,7 @@ jobs:
             fi
           done
           echo "succeeded=false" >> "$GITHUB_OUTPUT"
-          echo "::error::大陆中转连续 3 次失败，保留上一版歌单，等待下一轮定时刷新"
+          echo "::error::大陆中转连续 3 次失败，保留上一版歌单，将自动重启同步任务"
           exit 1
 
       - name: Commit if changed
@@ -88,3 +90,18 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run deploy.yml --ref main
+
+  # 同步连续 3 次失败后自动重启，无需人工点击。
+  # 单独 job 等待 sync 结束再 dispatch，避免 cancel-in-progress 把自己取消。
+  # 中转持续不可用时会每 10 分钟自动重试，直到恢复；恢复后自动提交并部署。
+  restart-on-failure:
+    needs: sync
+    if: failure() && needs.sync.outputs.relay_succeeded == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait before restart
+        run: sleep 600
+      - name: Restart QQ Music Sync
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run qq-music-sync.yml --ref main
