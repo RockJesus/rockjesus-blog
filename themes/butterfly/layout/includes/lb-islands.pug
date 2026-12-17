@@ -37,6 +37,13 @@ style.
   .lb-nav-on #nav #menus .menus_items{display:none!important}
   .lb-nav-on #sidebar-menus .menus_items{display:none!important}
   @media screen and (max-width:768px){.lb-nav-host{display:none}}
+  /* 灯控台面板玻璃：玻璃垫在原有结构下面（负 z 层 + isolation 隔离），
+     面板自己的底色/描边让出来，控件、层级、逻辑都不动。 */
+  .afx-root .afx-gl{isolation:isolate;background:none!important;border-color:transparent!important;
+    box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .afx-root .afx-gl::before{display:none}
+  .afx-root .lb-panel-host{position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit}
+  .afx-root .afx-gl.afx-dock-glass{border-radius:16px!important}
 script#lb-data(type="application/json")!= JSON.stringify(lbPayload).replace(/</g, '\\u003c')
 //- GitHub Pages 偶发 503：模块脚本失败就是整块失效，这里补一层重载（最多 3 次）
 script.
