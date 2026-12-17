@@ -46,6 +46,22 @@ style.
   /* 基色 / 亮度这一整组控件：底下垫一条小胶囊玻璃，色轮、滑块、色块都还在原位 */
   .afx-root .afx-gl-pill{position:relative;isolation:isolate}
   .afx-root .lb-pill-host{position:absolute;z-index:-1;pointer-events:none;border-radius:999px}
+  /* 小按钮 / 数值胶囊 / 勾选行：同一套玻璃语言。这类元素只有 20~28px 高，
+     折射本来也看不出来，所以用毛玻璃 + 顶缘高光 + 深投，和面板的观感对齐 */
+  .afx-root .rowact button,
+  .afx-root button.mini,
+  .afx-root .val.chip{
+    background:rgba(255,255,255,.09)!important;
+    border-color:rgba(255,255,255,.19)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 10px 22px -18px #000!important;
+    -webkit-backdrop-filter:blur(12px) saturate(1.25);
+    backdrop-filter:blur(12px) saturate(1.25)}
+  .afx-root .rowact button:hover,
+  .afx-root button.mini:hover{
+    background:rgba(168,85,247,.16)!important;
+    border-color:rgba(168,85,247,.5)!important}
+  .afx-root input[type=checkbox]{accent-color:#a855f7; width:13px; height:13px;
+    vertical-align:-2px; cursor:pointer}
   .afx-root .afx-gl.afx-dock-glass{border-radius:16px!important}
 script#lb-data(type="application/json")!= JSON.stringify(lbPayload).replace(/</g, '\\u003c')
 //- GitHub Pages 偶发 503：模块脚本失败就是整块失效，这里补一层重载（最多 3 次）
