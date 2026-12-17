@@ -2,7 +2,7 @@
 - var lb = site.data.leibox_islands || {}
 - var lbNav = lb.nav || []
 - var lbFeatured = []
-if is_home()
+if is_home() && (!page.current || page.current === 1)
   - var lbPosts = site.posts.sort('date', -1).limit(3).toArray()
   each p in lbPosts
     - var lbCover = p.cover ? url_for(p.cover) : (p.photos && p.photos.length ? url_for(p.photos[0]) : '')
