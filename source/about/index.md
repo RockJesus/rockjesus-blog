@@ -1,5 +1,9 @@
 ---
-title: '留言板 Messageboard'
+title: '关于 About'
+# v4.10.6：/about/ 与 /messageboard/ 内容、标题此前完全一致，属遗留重复页。
+# 这里先把标题改对（否则浏览器标签显示「留言板」），并标 noindex，
+# 不再让两份同文同时进索引；正文未改动，等确认后再决定合并还是重写。
+noindex: true
 date: 2021-10-25 10:08:16
 updated: 2022-11-13 15:58:17
 ---

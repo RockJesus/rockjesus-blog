@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "rockjesus-blog",
   "version": "1.0.0",
   "private": true,
@@ -11,6 +11,7 @@
     "hexo-generator-archive": "1.0.0",
     "hexo-generator-baidu-sitemap": "0.1.6",
     "hexo-generator-category": "1.0.0",
+    "hexo-generator-feed": "^4.0.0",
     "hexo-generator-index": "2.0.0",
     "hexo-generator-search": "2.4.3",
     "hexo-generator-sitemap": "2.1.0",

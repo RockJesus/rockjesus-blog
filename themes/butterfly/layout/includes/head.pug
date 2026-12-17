@@ -21,6 +21,9 @@ meta(name="author" content=pageAuthor)
 meta(name="copyright" content=pageCopyright)
 meta(name ="format-detection" content="telephone=no")
 meta(name="theme-color" content=themeColor)
+//- v4.10.6：页面级 noindex。用于和 /messageboard/ 内容重复的遗留页，避免两份同文被同时收录
+if page.noindex
+  meta(name="robots" content="noindex,follow")
 
 //- Open_Graph
 include ./head/Open_Graph.pug

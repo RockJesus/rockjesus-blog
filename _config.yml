@@ -11,7 +11,7 @@ language: zh-CN
 timezone: 'Asia/Shanghai'
 
 # Version 站点版本号（以 GitHub Release 为准，v1.0.x 三段式递增：1.0.3 → 1.0.4；由流水线自动打 tag 并发布 GitHub Release，tag=v${version}）
-version: 4.10.5
+version: 4.10.6
 
 # URL
 ## If your site is put in a subdirectory, set url as 'http://example.com/child' and root as '/child/'
@@ -141,3 +141,12 @@ marked:
   smartypants: false
   modifyAnchors: ''
   autolink: true
+
+# Feed（v4.10.6）：补上 /atom.xml。此前侧栏 RSS 图标指向 /atom.xml 但站点没有生成器，
+# 全站每个页面的 RSS 入口都是 404。只输出 atom，20 篇，带摘要不带全文，体积可控。
+feed:
+  type: atom
+  path: atom.xml
+  limit: 20
+  hub:
+  content: false
