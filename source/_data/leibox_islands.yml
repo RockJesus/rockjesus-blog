@@ -1,0 +1,8 @@
+# LeiBox 玻璃组件小岛的站内配置（导航胶囊里的真实入口）
+nav:
+  - label: 灯控台
+    href: /alienfx-deck/
+  - label: 安装
+    href: /img/az.jpg
+  - label: 留言板
+    href: /messageboard/

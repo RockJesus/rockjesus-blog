@@ -31,7 +31,7 @@ const PUBLIC = path.join(__dirname, '..', 'public');
 
 // 只给这些目录下的静态资源加版本号（站内自托管资源）。
 // 外链（jsdelivr / alicdn / shields.io）一律不动——它们的版本由服务方管。
-const LOCAL_ASSET_RE = /^(?:\/)(?:css|js|lib|live2dw)\/[^?#]+\.(?:css|js)$/;
+const LOCAL_ASSET_RE = /^(?:\/)(?:css|js|lib|live2dw|leibox-islands)\/[^?#]+\.(?:css|js)$/;
 
 function sha1of(file) {
   return crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 10);
@@ -74,7 +74,7 @@ function run(publicDir) {
   // 不能用全局 href=/src= 通配：正文里的 <a href="/css/custom.css"> 不该被加版本号。
   // 先整体匹配标签，再在其内部替换属性，保证不改动其他位置。
   const TAG_RE = /<(link|script)\b([^>]*)>/gi;
-  const ATTR_RE = /(\s(?:src|href)=)(["'])(\/(?:css|js|lib|live2dw)\/[^"'?#]+\.(?:css|js))(\?[^"']*)?\2/gi;
+  const ATTR_RE = /(\s(?:src|href)=)(["'])(\/(?:css|js|lib|live2dw|leibox-islands)\/[^"'?#]+\.(?:css|js))(\?[^"']*)?\2/gi;
 
   for (const file of htmlFiles) {
     const before = fs.readFileSync(file, 'utf8');

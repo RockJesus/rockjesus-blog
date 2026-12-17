@@ -1,0 +1,20 @@
+//- LeiBox 液态玻璃小岛：只做数据与挂载，组件实现来自 LeiBox liquid-glass（MIT）
+- var lb = site.data.leibox_islands || {}
+- var lbNav = lb.nav || []
+- var lbFeatured = []
+if is_home()
+  - var lbPosts = site.posts.sort('date', -1).limit(3).toArray()
+  each p in lbPosts
+    - var lbCover = p.cover ? url_for(p.cover) : (p.photos && p.photos.length ? url_for(p.photos[0]) : '')
+    - var lbText = p.description || ''
+    if !lbText
+      - lbText = strip_html(p.excerpt || p.content || '').replace(/\s+/g, ' ').trim()
+    - lbFeatured.push({title: p.title, href: url_for(p.path), cover: lbCover, excerpt: lbText.substring(0, 64), date: date(p.date, 'YYYY-MM'), category: (p.categories && p.categories.length ? p.categories.first().name : '')})
+style.
+  .lb-nav-host{display:inline-flex;align-items:center;margin-left:.35rem;vertical-align:middle}
+  .lb-featured-host{display:block;width:100%;margin:.4rem 0 1.2rem}
+  .lb-featured-host[data-lb-mounted]{min-height:0}
+  .lb-comment-host{max-width:820px;margin:1.6rem auto 0}
+  @media screen and (max-width:768px){.lb-nav-host{display:none}}
+script#lb-data(type="application/json")!= JSON.stringify({nav: lbNav, featured: lbFeatured}).replace(/</g, '\\u003c')
+script(type="module" src="/leibox-islands/islands.js")

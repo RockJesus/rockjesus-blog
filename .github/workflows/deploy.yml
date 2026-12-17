@@ -74,6 +74,20 @@ jobs:
           PROBE_MIN: '40'
         run: node scripts/probe_playlist.js public/data/playlist.json
 
+      # LeiBox 玻璃小岛（导航胶囊 / 首页精选卡 / 评论面板）的 bundle 不进 Hexo 管线：
+      # 压缩 JS 里的 CSS 字面量含整行 --- 和 {{ ，过 front-matter 与 Nunjucks 会把构建打崩。
+      # 所以放 static/，构建后原样拷进 public/。
+      - name: Copy LeiBox islands bundle
+        run: |
+          set -euo pipefail
+          if [ -d static/leibox-islands ]; then
+            mkdir -p public/leibox-islands
+            cp -a static/leibox-islands/. public/leibox-islands/
+            ls -l public/leibox-islands
+          else
+            echo "no static/leibox-islands, skip"
+          fi
+
       # 静态资源缓存破防：把 html 里 <link>/<script> 指向的站内 css/js 的 ?v=
       # 换成「文件内容 sha1 前 10 位」。原先是 _config.butterfly.yml 里手写的
       # 死值（custom.css?v=1.9.37 等），样式改了几轮版本号没动，导致浏览器与

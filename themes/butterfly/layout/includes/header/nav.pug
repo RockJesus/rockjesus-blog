@@ -15,6 +15,9 @@ nav#nav
           span=' '+_p('search.title')
     !=partial('includes/header/menu_item', {}, {cache: true})
 
+    //- LeiBox 玻璃胶囊：灯控台 / 安装 / 留言板
+    span.lb-nav-host(data-lb-island='nav')
+
     #toggle-menu
       //- 纯图标、无文字，读屏软件读不出任何名称，补一条无障碍名
       a.site-page(role='button' aria-label='展开导航菜单' title='展开导航菜单')
