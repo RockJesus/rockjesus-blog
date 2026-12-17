@@ -117,7 +117,7 @@ error_img:
 # 404 页面
 error_404:
   enable: true
-  subtitle: 'Page Not Found jump to https://github.com/RockJesus'
+  subtitle: '这一页没了 —— 可能挪过地址，也可能从来没写过。'
   background: /img/404.gif
 
 # Cover 文章封面

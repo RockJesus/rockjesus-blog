@@ -10,3 +10,10 @@
       .error-info
         h1.error_title= '404'
         .error_subtitle= theme.error_404.subtitle || _p('error404')
+        .error-actions
+          a.error-btn.is-primary(href='/') 回到首页
+          a.error-btn(href='/archives/') 文章归档
+          a.error-btn(href='/messageboard/') 留言板
+        .error-hint
+          span.is-desktop 急着找东西？按 Ctrl+K 或点右上角放大镜搜一下。
+          span.is-mobile 急着找东西？点右上角放大镜搜一下。
