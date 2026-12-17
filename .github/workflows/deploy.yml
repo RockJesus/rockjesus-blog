@@ -91,15 +91,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 tools/check_playlist_fresh.py public/data/playlist.json
 
-      # LeiBox 组件库页：35MB / 153 个文件的分包产物，放进 source/ 会被 Hexo 当页面
-      # 做 front-matter 与 Nunjucks 解析（压缩 JS 里的 CSS 字面量会误判成 --- 分隔符），
-      # 所以放在仓库 static/ 下，构建末尾原样拷进 public，不经过 Hexo 管线。
-      - name: Copy LeiBox static bundle
-        run: |
-          test -d static/leibox
-          mkdir -p public/leibox
-          cp -a static/leibox/. public/leibox/
-
       - name: Ensure domain & nojekyll
         run: |
           echo "rockjesus.cn" > public/CNAME
