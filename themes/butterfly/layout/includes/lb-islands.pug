@@ -1,11 +1,43 @@
 //- LeiBox 液态玻璃小岛：只做数据与挂载，组件实现来自 LeiBox liquid-glass（MIT）
-- var lb = site.data.leibox_islands || {}
-- var lbNav = lb.nav || []
+-
+  var lbCfg = site.data.leibox_islands || {}
+  function lbIconOf(spec) {
+    if (!spec) return ''
+    spec = String(spec).trim()
+    return spec.indexOf('svg:') === 0 ? spec.slice(4).trim() : ''
+  }
+  function lbLeaf(name, val) {
+    var parts = String(val).split('||')
+    var href = trim(parts[0] || '')
+    if (!href) return null
+    return { label: String(name).trim(), href: url_for(href), icon: lbIconOf(parts[1]) }
+  }
+  function lbTop(name, val) {
+    if (val && typeof val === 'object') {
+      var head = String(name).split('||')
+      if (head[2] && trim(head[2]) === 'hide') return null
+      var kids = []
+      for (var k in val) { var c = lbLeaf(k, val[k]); if (c) kids.push(c) }
+      if (!kids.length) return null
+      return { label: trim(head[0]), href: '', icon: lbIconOf(head[1]), children: kids }
+    }
+    return lbLeaf(String(name).split('||')[0], val)
+  }
+  var lbMenu = []
+  if (theme.menu) { for (var lbKey in theme.menu) { var lbItem = lbTop(lbKey, theme.menu[lbKey]); if (lbItem) lbMenu.push(lbItem) } }
+  var lbValine = (theme.valine && theme.valine.appId)
+    ? { appId: theme.valine.appId, appKey: theme.valine.appKey, serverURLs: theme.valine.serverURLs || '' }
+    : null
+  var lbPayload = { menu: lbMenu, valine: lbValine, isPost: is_post() }
 style.
   .lb-nav-host{display:inline-flex;align-items:center;margin-left:.35rem;vertical-align:middle}
+  .lb-mobile-host{display:block;width:100%;margin:.6rem 0 .2rem}
   .lb-comment-host{max-width:820px;margin:1.6rem auto 0}
+  /* 只有玻璃菜单真的挂上了，才收起主题原来那排菜单；组件没挂上就还是原文菜单 */
+  .lb-nav-on #nav #menus .menus_items{display:none!important}
+  .lb-nav-on #sidebar-menus .menus_items{display:none!important}
   @media screen and (max-width:768px){.lb-nav-host{display:none}}
-script#lb-data(type="application/json")!= JSON.stringify({nav: lbNav}).replace(/</g, '\\u003c')
+script#lb-data(type="application/json")!= JSON.stringify(lbPayload).replace(/</g, '\\u003c')
 //- GitHub Pages 偶发 503：模块脚本失败就是整块失效，这里补一层重载（最多 3 次）
 script.
   (function () {

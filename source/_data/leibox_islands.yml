@@ -1,8 +1,5 @@
-# LeiBox 玻璃组件小岛的站内配置（导航胶囊里的真实入口）
-nav:
-  - label: 灯控台
-    href: /alienfx-deck/
-  - label: 安装
-    href: /img/az.jpg
-  - label: 留言板
-    href: /messageboard/
+# LeiBox 液态玻璃小岛
+# 菜单数据不再单独维护：桌面顶栏与移动端抽屉都直接读 _config.butterfly.yml 的 menu，
+# 一处改动两处生效（图标写 svg:名字 才能在玻璃里渲染，FontAwesome 图标会退化成圆点）。
+# 这里只留站点级开关。
+enabled: true
