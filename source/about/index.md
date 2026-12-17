@@ -1,50 +1,39 @@
 ---
 title: '关于 About'
-# v4.10.6：/about/ 与 /messageboard/ 内容、标题此前完全一致，属遗留重复页。
-# 这里先把标题改对（否则浏览器标签显示「留言板」），并标 noindex，
-# 不再让两份同文同时进索引；正文未改动，等确认后再决定合并还是重写。
-noindex: true
+noindex: false
 date: 2021-10-25 10:08:16
-updated: 2022-11-13 15:58:17
+updated: 2026-12-17 22:30:00
 ---
 
-### Hi there 👋  Welcome 🛸  to Alienware 👽  Hackintosh 🍎  by 💻   [RockJesus](https://github.com/RockJesus)  🖥
+**这是一个关于「外星人装 macOS」的站点 👽🍎**
 
-<a class="btn-beautify gray larger" target="_blank" rel="noopener" href="https://alienware.com" 
-  title="Alienware"><i class="iconfont icon-aliens-fill"></i><span>Alienware</span></a>
-<a class="btn-beautify pink larger" target="_blank" rel="noopener" href="https://www.apple.com/macos/" 
-  title="MacOS"><i class="fab fa-apple"></i><span>MacOS</span></a>
-<a class="btn-beautify blue larger" target="_blank" rel="noopener" href="https://www.microsoft.com/en-us/windows/" 
-  title="Windows"><i class="fab fa-windows"></i><span>Windows</span></a>
-<a class="btn-beautify red larger" target="_blank" rel="noopener" href="https://github.com/acidanthera/OpenCorePkg" 
-  title="OpenCore"><i class="fab fa-opera"></i><span>OpenCore</span></a>
-<a class="btn-beautify green larger" target="_blank" rel="noopener" href="https://github.com/CloverHackyColor/CloverBootloader" 
-  title="Clover"><i class="fab fa-apple"></i><span>Clover</span></a>
-<a class="btn-beautify purple larger" target="_blank" rel="noopener" href="https://bbs.pcbeta.com/" 
-  title="PCbeta"><i class="fab fa-canadian-maple-leaf"></i><span>PCbeta</span></a>
-<a class="btn-beautify blue larger" target="_blank" rel="noopener" href="https://www.tonymacx86.com/" 
-  title="Tonymacx86"><i class="fab fa-tumblr"></i><span>Tonymacx86</span></a>
-<a class="btn-beautify black larger" target="_blank" rel="noopener" href="https://github.com/acidanthera" 
-  title="Acidanthera"><i class="fab fa-github"></i><span>Acidanthera</span></a>
-<a class="btn-beautify green larger" target="_blank" rel="noopener" href="/img/wx.png" 
-  title="微信打赏"><i class="fas fa-qrcode"></i><span>微信打赏</span></a>
-<a class="btn-beautify blue larger" target="_blank" rel="noopener" href="/img/zfb.png" 
-  title="支付宝打赏"><i class="fab fa-alipay"></i><span>支付宝打赏</span></a>
-<a class="btn-beautify green larger" target="_blank" rel="noopener" href="/img/zsm.png" 
-  title="赞赏码打赏"><i class="fas fa-qrcode"></i><span>赞赏码打赏</span></a>
-<a class="btn-beautify gray larger" target="_blank" rel="noopener" href="/img/qq.png" 
-  title="外星人黑苹果QQ群"><i class="fab fa-qq"></i><span>外星人黑苹果QQ群</span></a>
-<a class="btn-beautify pink larger" target="_blank" rel="noopener" href="/img/gzh.jpg" 
-  title="微信公众号"><i class="fab fa-weixin"></i><span>微信公众号</span></a>
-<a class="btn-beautify blue larger" target="_blank" rel="noopener" href="/img/dou.png" 
-  title="抖音"><i class="fab fa-tiktok"></i><span>抖音</span></a>
-<a class="btn-beautify red larger" target="_blank" rel="noopener" href="/img/sph.jpg" 
-  title="视频号"><i class="fas fa-video"></i><span>视频号</span></a>
-<a class="btn-beautify green larger" target="_blank" rel="noopener" href="/img/dy.jpg" 
-  title="电影公众号"><i class="fas fa-film"></i><span>电影公众号</span></a>
-<a class="btn-beautify purple larger" target="_blank" rel="noopener" href="/img/az.jpg" 
-  title="黑苹果安装"><i class="fab fa-apple"></i><span>黑苹果安装</span></a>
-<a class="btn-beautify purple larger" target="_blank" rel="noopener" href="https://github.com/rockjesus" 
-  title="RockJesus Github"><i class="fab fa-github"></i><span>RockJesus Github</span></a>
+这里不卖课、不放下载站的墙。写的都是我自己在一台台 Alienware 上踩过的东西：
+哪些机型能装、哪版 BIOS 要动什么、哪个 USB 口能点灯、哪个 kext 又挂了。
 
-[![GitHub Stars](https://img.shields.io/github/stars/RockJesus?style=for-the-badge&logo=github&labelColor=1b1f3b&color=8b5cf6)](https://github.com/RockJesus) [![GitHub Followers](https://img.shields.io/github/followers/RockJesus?style=for-the-badge&logo=github&labelColor=1b1f3b&color=0ea5e9)](https://github.com/RockJesus) [![Alienware-Hackintosh Downloads](https://img.shields.io/github/downloads/RockJesus/Alienware-Hackintosh/total?style=for-the-badge&logo=apple&labelColor=1b1f3b&color=22c55e)](https://github.com/RockJesus/Alienware-Hackintosh)
+## 站上有什么
+
+- **[AlienMAC 原生灯控](/light/)** — macOS 下不装驱动、不开 SIP、不用虚拟机，直接在菜单栏控制 17 R4 的键盘四区与整机 13 个灯区。
+- **[AlienFX 网页灯控台](/alienfx-deck/)** — 纯浏览器点亮 Alienware：接 AlienFX HID，兼容 APIv0–v8 分级协议，笔记本、台式机、显示器、键盘、鼠标都能试。
+- **[文章归档](/archives/)** — 从 2019 年的 ALC269 低音炮，到 OpenCore 时代的 EFI 整理，按年份排着。
+- **[留言板](/messageboard/)** — 装机问题、机型上报、想让我加支持的设备，都丢这里。
+
+## 在维护的项目
+
+| 项目 | 说明 |
+| --- | --- |
+| [AlienMAC](https://github.com/RockJesus/AlienMAC) | macOS 原生 AlienFX 灯控（Swift，IOKit HID 直连） |
+| [Alienware-Hackintosh](https://github.com/RockJesus/Alienware-Hackintosh) | 按机型整理的 Clover / OpenCore 引导与驱动集合 |
+| [Alienware-Opencore-Theme](https://github.com/RockJesus/Alienware-Opencore-Theme) | OpenCore 开机主题 |
+| [rockjesus-blog](https://github.com/RockJesus/rockjesus-blog) | 本站源码：Hexo + Butterfly 深度定制 |
+
+Home Assistant 侧的福特派 / 林肯 / 物业宝等自定义集成也在同一个账号下维护，仓库列表里能看到。
+
+## 这个站怎么搭的
+
+Hexo 6.3 + Butterfly 4.5，主题被改得比较多：自绘 SVG 图标、液态玻璃岛（LeiBox 组件编译成 `islands.js`）、自托管音乐播放器、灯控台作为文章内嵌模块注入。所有改动有版本号，发版记录在 [Releases](https://github.com/RockJesus/rockjesus-blog/releases)。
+
+## 找我
+
+- GitHub：[RockJesus](https://github.com/RockJesus) ｜ Gitee：[rockjesus](https://gitee.com/rockjesus)
+- QQ 群 / 公众号 / 打赏码都在 **[留言板](/messageboard/)** 顶部，扫码直接进。
+- 想让我加某台 Alienware 的灯控支持：带上机型和 `VID/PID` 提 [issue](https://github.com/RockJesus/AlienMAC/issues)。

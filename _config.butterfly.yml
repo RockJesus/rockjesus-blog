@@ -235,7 +235,7 @@ copy:
 
 # Local Search 本地搜索
 local_search:
-  enable: false
+  enable: true
   preload: false
 
 # Display mode 显示模式
