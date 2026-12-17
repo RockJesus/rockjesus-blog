@@ -43,6 +43,9 @@ style.
     box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   .afx-root .afx-gl::before{display:none}
   .afx-root .lb-panel-host{position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit}
+  /* 基色 / 亮度这一整组控件：底下垫一条小胶囊玻璃，色轮、滑块、色块都还在原位 */
+  .afx-root .afx-gl-pill{position:relative;isolation:isolate}
+  .afx-root .lb-pill-host{position:absolute;z-index:-1;pointer-events:none;border-radius:999px}
   .afx-root .afx-gl.afx-dock-glass{border-radius:16px!important}
 script#lb-data(type="application/json")!= JSON.stringify(lbPayload).replace(/</g, '\\u003c')
 //- GitHub Pages 偶发 503：模块脚本失败就是整块失效，这里补一层重载（最多 3 次）
