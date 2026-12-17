@@ -17,4 +17,19 @@ style.
   .lb-comment-host{max-width:820px;margin:1.6rem auto 0}
   @media screen and (max-width:768px){.lb-nav-host{display:none}}
 script#lb-data(type="application/json")!= JSON.stringify({nav: lbNav, featured: lbFeatured}).replace(/</g, '\\u003c')
+//- GitHub Pages 偶发 503：模块脚本失败就是整块失效，这里补一层重载（最多 3 次）
+script.
+  (function () {
+    var tries = 0, MAX = 3;
+    addEventListener("error", function (e) {
+      var t = e.target;
+      if (!t || t.tagName !== "SCRIPT" || !/islands\.js/.test(t.src || "")) return;
+      if (tries >= MAX) return;
+      tries++;
+      var s = document.createElement("script");
+      s.type = "module";
+      s.src = t.src + (t.src.indexOf("?") > -1 ? "&" : "?") + "r=" + tries + "-" + Date.now();
+      document.body.appendChild(s);
+    }, true);
+  })();
 script(type="module" src="/leibox-islands/islands.js")
