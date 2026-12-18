@@ -366,6 +366,8 @@ inject:
     # 必须排在其它脚本前面 —— 它要先把 requestAnimationFrame 包起来。
     - <script src="/js/fx-idle.js?v=1.0.0" defer></script>
     - <script src="/js/player.js?v=1.8.0" defer></script>
+    # 玻璃提示条：复制锚点/链接后浮一条，任何脚本可调 window.rjToast()
+    - <script src="/js/rj-toast.js?v=1.0.0" defer></script>
     - <script src="/js/rj-enhance.js?v=1.8.0" defer></script>
     - <script src="/js/oc-video-bg.js?v=1.0.2" defer></script>
     - <script src="/js/cover-video.js?v=1.8.0" defer></script>
