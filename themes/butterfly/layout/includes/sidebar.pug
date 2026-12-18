@@ -1,4 +1,8 @@
 #sidebar
+  //- 全宽抽屉里点不到遮罩，补一颗关闭键（点击等价于点遮罩，走主题自己的关闭逻辑）
+  a.rj-drawer-close(href='javascript:;' role='button' aria-label='关闭菜单' title='关闭菜单')
+    svg(viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' aria-hidden='true')
+      path(d='M6 6l12 12M18 6L6 18')
   #menu-mask
   #sidebar-menus
     .avatar-img.is-center
