@@ -22,7 +22,10 @@ script.
     }
     addEventListener('message', function (e) {
       if (!e.origin || e.origin.indexOf('giscus.app') === -1) return
-      if (e.data && e.data.giscus && e.data.giscus.error) showFallback()
+      var err = e.data && e.data.giscus && e.data.giscus.error
+      // 只认「App 没装」这一条；「Discussion not found」是新文章还没有讨论串，
+      // 组件本身是好的（登录框、输入区都在），不能当成未开通。
+      if (err && /not installed/i.test(String(err))) showFallback()
     })
   })()
 
