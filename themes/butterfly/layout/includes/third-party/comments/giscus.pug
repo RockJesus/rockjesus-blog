@@ -1,6 +1,32 @@
 - const { repo, repo_id, category_id, option } = theme.giscus
 - const themes = theme.giscus.theme
 script.
+  // v4.13.0：仓库还没装 giscus App 时，iframe 里会直接抛出
+  // 「giscus is not installed on this repository」。giscus 会把这条错误
+  // postMessage 给父页面，这里接住它，换成本站自己的「未开通」说明，
+  // 顺带把安装入口和讨论区入口摆出来——装好 App 后不用改代码，这段自然不再触发。
+  (function () {
+    var wrap = document.getElementById('giscus-wrap')
+    function showFallback () {
+      if (!wrap || wrap.dataset.rjGiscusOff) return
+      wrap.dataset.rjGiscusOff = '1'
+      wrap.innerHTML =
+        '<div class="rj-giscus-off">' +
+          '<p class="rj-giscus-off-t">评论区还没开通</p>' +
+          '<p class="rj-giscus-off-d">留言走 GitHub Discussions。仓库装上 giscus App 之后，这里会自动变成完整的评论区；现在可以直接去仓库讨论区发言。</p>' +
+          '<p class="rj-giscus-off-l">' +
+            '<a href="https://github.com/!{repo}/discussions" target="_blank" rel="noopener">去 GitHub 讨论区</a>' +
+            '<a href="https://github.com/apps/giscus/installations/new" target="_blank" rel="noopener">安装 giscus App</a>' +
+          '</p>' +
+        '</div>'
+    }
+    addEventListener('message', function (e) {
+      if (!e.origin || e.origin.indexOf('giscus.app') === -1) return
+      if (e.data && e.data.giscus && e.data.giscus.error) showFallback()
+    })
+  })()
+
+script.
   function loadGiscus () {
     let nowTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? '!{themes.dark}' : '!{themes.light}'
 

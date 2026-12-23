@@ -25,10 +25,11 @@
   }
   var lbMenu = []
   if (theme.menu) { for (var lbKey in theme.menu) { var lbItem = lbTop(lbKey, theme.menu[lbKey]); if (lbItem) lbMenu.push(lbItem) } }
-  var lbValine = (theme.valine && theme.valine.appId)
-    ? { appId: theme.valine.appId, appKey: theme.valine.appKey, serverURLs: theme.valine.serverURLs || '' }
-    : null
-  var lbPayload = { menu: lbMenu, valine: lbValine, isPost: is_post() }
+  //- v4.13.0 起评论换 giscus（GitHub Discussions），小岛不再需要 LeanCloud 凭据
+  var lbDiscuss = (theme.giscus && theme.giscus.repo)
+    ? 'https://github.com/' + theme.giscus.repo + '/discussions'
+    : 'https://github.com/RockJesus/rockjesus-blog/discussions'
+  var lbPayload = { menu: lbMenu, discuss: lbDiscuss, isPost: is_post() }
 style.
   .lb-nav-host{display:inline-flex;align-items:center;margin-left:.35rem;vertical-align:middle}
   .lb-mobile-host{display:block;width:100%;margin:.6rem 0 .2rem}

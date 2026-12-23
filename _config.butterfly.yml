@@ -175,7 +175,7 @@ reward:
 
 # Comments 评论
 comments:
-  use: ['Valine', 'Gitalk']
+  use: ['Giscus']
   text: true
   lazyload: true
   count: false
@@ -201,14 +201,23 @@ valine:
   visitor: true
   option:
 
-# Gitalk
-gitalk:
-  client_id: f73ad14b667643d52ef5
-  client_secret: # 仓库公开前已清空（原值已轮换失效），如需启用请重新填写
-  repo: RockJesus.github.io
-  owner: RockJesus
-  admin: ['RockJesus']
+# Giscus —— 评论走 GitHub Discussions（v4.13.0 起替代 Valine / Gitalk）
+# repo_id / category_id 来自 GitHub GraphQL，改仓库或分类要同步换这两个 ID。
+giscus:
+  repo: RockJesus/rockjesus-blog
+  repo_id: R_kgDOVWYs-Q
+  category_id: DIC_kwDOVWYs-c4DOL3M
+  theme:
+    light: light
+    dark: transparent_dark
   option:
+    data-mapping: pathname
+    data-lang: zh-CN
+    data-input-position: top
+    data-loading: lazy
+    data-strict: '0'
+    data-reactions-enabled: '1'
+    data-emit-metadata: '0'
 
 # Chat 聊天
 chat_btn: true
