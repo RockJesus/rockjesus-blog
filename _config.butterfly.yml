@@ -8,21 +8,21 @@ menu:
     网页版: /alienfx-deck/ || svg:earth
     mac 版: /light/ || svg:keyboard
   加入我们||svg:users:
-    QQ群: /img/qq.png || fab fa-qq
-    公众号: /img/gzh.jpg || fab fa-weixin
-    Github: https://github.com/rockjesus || fab fa-github
-    Gitee: https://gitee.com/rockjesus || fab fa-github-alt
+    QQ群: /img/qq.png || svg:qq
+    公众号: /img/gzh.jpg || svg:wechat
+    Github: https://github.com/rockjesus || svg:github
+    Gitee: https://gitee.com/rockjesus || svg:gitee
   打赏||svg:gift:
-    微信: /img/wx.png || fab fa-weixin
-    支付宝: /img/zfb.png || fab fa-alipay
+    微信: /img/wx.png || svg:wechat
+    支付宝: /img/zfb.png || svg:alipay
     赞赏: /img/zsm.png || svg:qrcode
   安装: /img/az.jpg || svg:download
   黑果小兵: https://blog.daliansky.net/ || svg:heart
   元宇宙||svg:planet:
     Sandbox: https://www.sandbox.game/ || svg:cloud
-    Decentraland: https://decentraland.org/ || fa-brands fa-playstation
-    画板: https://weavesilk.com/ || fab fa-firefox
-    游戏: https://www.yikm.net/ || fab fa-steam
+    Decentraland: https://decentraland.org/ || svg:cube
+    画板: https://weavesilk.com/ || svg:palette
+    游戏: https://www.yikm.net/ || svg:gamepad
     钢琴: https://www.autopiano.cn/ || svg:keyboard
     地图: https://cybermap.kaspersky.com/ || svg:map
     SpaceX: https://www.spacex.com/ || svg:rocket
@@ -30,10 +30,10 @@ menu:
     监控: https://www.skylinewebcams.com/ || svg:camera
   留言/社交||svg:sms:
     留言板: /messageboard/ || svg:sms
-    Chat: https://gitter.im/Alienware-hackintosh/community || fab fa-gitlab
-    抖音: /img/dou.png || iconfont icon-external_tiktok
-    视频号: /img/sph.jpg || fas fa-video
-    电影: /img/dy.jpg || fas fa-film
+    Chat: https://gitter.im/Alienware-hackintosh/community || svg:gitlab
+    抖音: /img/dou.png || svg:tiktok
+    视频号: /img/sph.jpg || svg:video
+    电影: /img/dy.jpg || svg:film
 
 # Social 侧边栏社交图标
 social:
